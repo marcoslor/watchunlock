@@ -1,0 +1,495 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		BB0000000000000000001101 /* TokenConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000101 /* TokenConstants.swift */; };
+		BB0000000000000000001102 /* RemoteSigner.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000102 /* RemoteSigner.swift */; };
+		BB0000000000000000001103 /* KeyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000103 /* KeyStore.swift */; };
+		BB0000000000000000001104 /* XPCProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000104 /* XPCProtocol.swift */; };
+		BB0000000000000000001105 /* X963KDF.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000105 /* X963KDF.swift */; };
+		BB0000000000000000001106 /* WatchProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000106 /* WatchProtocol.swift */; };
+		BB0000000000000000001107 /* WatchBleCentral.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000107 /* WatchBleCentral.swift */; };
+		BB0000000000000000001108 /* WatchSessionKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000108 /* WatchSessionKey.swift */; };
+		BB0000000000000000001109 /* WatchCounters.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000109 /* WatchCounters.swift */; };
+		BB000000000000000000110A /* WatchName.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000010A /* WatchName.swift */; };
+		BB000000000000000000110B /* RangePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000010B /* RangePolicy.swift */; };
+		BB000000000000000000110C /* AgentStateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000010C /* AgentStateStore.swift */; };
+		BB000000000000000000110D /* MacPairingMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000010D /* MacPairingMachine.swift */; };
+		BB000000000000000000110E /* SetupStepMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000010E /* SetupStepMachine.swift */; };
+		BB0000000000000000001124 /* BleLinkMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000124 /* BleLinkMachine.swift */; };
+		BB0000000000000000001125 /* WatchRequestRetryMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000125 /* WatchRequestRetryMachine.swift */; };
+		BB0000000000000000001126 /* SetupCalibrationMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000126 /* SetupCalibrationMachine.swift */; };
+		BB0000000000000000001127 /* LoginLinkMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000127 /* LoginLinkMachine.swift */; };
+		BB0000000000000000001128 /* MaintenanceMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000128 /* MaintenanceMachine.swift */; };
+		BB000000000000000000110F /* UnlockToastPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000010F /* UnlockToastPanel.swift */; };
+		BB0000000000000000001110 /* WatchRemoteSigner.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000110 /* WatchRemoteSigner.swift */; };
+		BB0000000000000000001111 /* CertBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000111 /* CertBuilder.swift */; };
+		BB0000000000000000001112 /* TokenRegistrar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000112 /* TokenRegistrar.swift */; };
+		BB0000000000000000001113 /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000113 /* DesignSystem.swift */; };
+		BB0000000000000000001114 /* SystemBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000114 /* SystemBridge.swift */; };
+		BB0000000000000000001115 /* SetupPairingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000115 /* SetupPairingController.swift */; };
+		BB0000000000000000001116 /* WatchUnlockModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000116 /* WatchUnlockModel.swift */; };
+		BB0000000000000000001117 /* SetupWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000117 /* SetupWindowView.swift */; };
+		BB000000000000000000F118 /* SetupFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000F117 /* SetupFlowView.swift */; };
+		BB0000000000000000001118 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000118 /* SettingsView.swift */; };
+		BB0000000000000000001119 /* WatchUnlockApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000119 /* WatchUnlockApp.swift */; };
+
+		BB0000000000000000001201 /* TokenConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000101 /* TokenConstants.swift */; };
+		BB0000000000000000001202 /* RemoteSigner.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000102 /* RemoteSigner.swift */; };
+		BB0000000000000000001203 /* KeyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000103 /* KeyStore.swift */; };
+		BB0000000000000000001204 /* XPCProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000104 /* XPCProtocol.swift */; };
+		BB0000000000000000001205 /* TokenDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000120 /* TokenDriver.swift */; };
+		BB0000000000000000001206 /* Token.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000121 /* Token.swift */; };
+		BB0000000000000000001207 /* TokenSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000122 /* TokenSession.swift */; };
+		BB0000000000000000001208 /* XPCRemoteSigner.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000123 /* XPCRemoteSigner.swift */; };
+		BB0000000000000000001209 /* WatchUnlockToken.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000013 /* WatchUnlockToken.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		BB0000000000000000000401 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BB0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BB0000000000000000000011;
+			remoteInfo = WatchUnlockToken;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		BB0000000000000000000203 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				BB0000000000000000001209 /* WatchUnlockToken.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		BB0000000000000000000101 /* TokenConstants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TokenConstants.swift; path = "../smartcard-poc/Sources/Shared/TokenConstants.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000102 /* RemoteSigner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RemoteSigner.swift; path = "../smartcard-poc/Sources/Shared/RemoteSigner.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000103 /* KeyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KeyStore.swift; path = "../smartcard-poc/Sources/Shared/KeyStore.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000104 /* XPCProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = XPCProtocol.swift; path = "../smartcard-poc/Sources/Shared/XPCProtocol.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000105 /* X963KDF.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = X963KDF.swift; path = "../smartcard-poc/Sources/Shared/X963KDF.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000106 /* WatchProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchProtocol.swift; path = "../smartcard-poc/Sources/Shared/WatchProtocol.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000107 /* WatchBleCentral.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchBleCentral.swift; path = "../smartcard-poc/Sources/Shared/WatchBleCentral.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000108 /* WatchSessionKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchSessionKey.swift; path = "../smartcard-poc/Sources/Shared/WatchSessionKey.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000109 /* WatchCounters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchCounters.swift; path = "../smartcard-poc/Sources/Shared/WatchCounters.swift"; sourceTree = "<group>"; };
+		BB000000000000000000010A /* WatchName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchName.swift; path = "../smartcard-poc/Sources/Shared/WatchName.swift"; sourceTree = "<group>"; };
+		BB000000000000000000010B /* RangePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RangePolicy.swift; path = "../smartcard-poc/Sources/Shared/RangePolicy.swift"; sourceTree = "<group>"; };
+		BB000000000000000000010C /* AgentStateStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AgentStateStore.swift; path = "../smartcard-poc/Sources/Shared/AgentStateStore.swift"; sourceTree = "<group>"; };
+		BB000000000000000000010D /* MacPairingMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacPairingMachine.swift; path = "../smartcard-poc/Sources/Shared/MacPairingMachine.swift"; sourceTree = "<group>"; };
+		BB000000000000000000010E /* SetupStepMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SetupStepMachine.swift; path = "../smartcard-poc/Sources/Shared/SetupStepMachine.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000124 /* BleLinkMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BleLinkMachine.swift; path = "../smartcard-poc/Sources/Shared/BleLinkMachine.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000125 /* WatchRequestRetryMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchRequestRetryMachine.swift; path = "../smartcard-poc/Sources/Shared/WatchRequestRetryMachine.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000126 /* SetupCalibrationMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SetupCalibrationMachine.swift; path = "../smartcard-poc/Sources/Shared/SetupCalibrationMachine.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000127 /* LoginLinkMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LoginLinkMachine.swift; path = "../smartcard-poc/Sources/Shared/LoginLinkMachine.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000128 /* MaintenanceMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MaintenanceMachine.swift; path = "../smartcard-poc/Sources/Shared/MaintenanceMachine.swift"; sourceTree = "<group>"; };
+		BB000000000000000000010F /* UnlockToastPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = UnlockToastPanel.swift; path = "../smartcard-poc/Sources/Shared/UnlockToastPanel.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000110 /* WatchRemoteSigner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchRemoteSigner.swift; path = "../smartcard-poc/Sources/Shared/WatchRemoteSigner.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000111 /* CertBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CertBuilder.swift; path = "../smartcard-poc/Sources/App/CertBuilder.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000112 /* TokenRegistrar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TokenRegistrar.swift; path = "../smartcard-poc/Sources/App/TokenRegistrar.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000113 /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DesignSystem.swift; path = "Sources/DesignSystem.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000114 /* SystemBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SystemBridge.swift; path = "Sources/SystemBridge.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000115 /* SetupPairingController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SetupPairingController.swift; path = "Sources/SetupPairingController.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000116 /* WatchUnlockModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchUnlockModel.swift; path = "Sources/WatchUnlockModel.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000117 /* SetupWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SetupWindowView.swift; path = "Sources/SetupWindowView.swift"; sourceTree = "<group>"; };
+		BB000000000000000000F117 /* SetupFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SetupFlowView.swift; path = "Sources/SetupFlowView.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000118 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SettingsView.swift; path = "Sources/SettingsView.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000119 /* WatchUnlockApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchUnlockApp.swift; path = "Sources/WatchUnlockApp.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000120 /* TokenDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TokenDriver.swift; path = "../smartcard-poc/Sources/Extension/TokenDriver.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000121 /* Token.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Token.swift; path = "../smartcard-poc/Sources/Extension/Token.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000122 /* TokenSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TokenSession.swift; path = "../smartcard-poc/Sources/Extension/TokenSession.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000123 /* XPCRemoteSigner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = XPCRemoteSigner.swift; path = "../smartcard-poc/Sources/Extension/XPCRemoteSigner.swift"; sourceTree = "<group>"; };
+		BB0000000000000000000012 /* WatchUnlock.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WatchUnlock.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BB0000000000000000000013 /* WatchUnlockToken.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WatchUnlockToken.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		BB0000000000000000000201 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000000000000000000205 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		BB0000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				BB0000000000000000000020 /* Files */,
+				BB0000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		BB0000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BB0000000000000000000012 /* WatchUnlock.app */,
+				BB0000000000000000000013 /* WatchUnlockToken.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		BB0000000000000000000020 /* Files */ = {
+			isa = PBXGroup;
+			children = (
+				BB0000000000000000000101 /* TokenConstants.swift */,
+				BB0000000000000000000102 /* RemoteSigner.swift */,
+				BB0000000000000000000103 /* KeyStore.swift */,
+				BB0000000000000000000104 /* XPCProtocol.swift */,
+				BB0000000000000000000105 /* X963KDF.swift */,
+				BB0000000000000000000106 /* WatchProtocol.swift */,
+				BB0000000000000000000107 /* WatchBleCentral.swift */,
+				BB0000000000000000000108 /* WatchSessionKey.swift */,
+				BB0000000000000000000109 /* WatchCounters.swift */,
+				BB000000000000000000010A /* WatchName.swift */,
+				BB000000000000000000010B /* RangePolicy.swift */,
+				BB000000000000000000010C /* AgentStateStore.swift */,
+				BB000000000000000000010D /* MacPairingMachine.swift */,
+				BB000000000000000000010E /* SetupStepMachine.swift */,
+				BB0000000000000000000124 /* BleLinkMachine.swift */,
+				BB0000000000000000000125 /* WatchRequestRetryMachine.swift */,
+				BB0000000000000000000126 /* SetupCalibrationMachine.swift */,
+				BB0000000000000000000127 /* LoginLinkMachine.swift */,
+				BB0000000000000000000128 /* MaintenanceMachine.swift */,
+				BB000000000000000000010F /* UnlockToastPanel.swift */,
+				BB0000000000000000000110 /* WatchRemoteSigner.swift */,
+				BB0000000000000000000111 /* CertBuilder.swift */,
+				BB0000000000000000000112 /* TokenRegistrar.swift */,
+				BB0000000000000000000113 /* DesignSystem.swift */,
+				BB0000000000000000000114 /* SystemBridge.swift */,
+				BB0000000000000000000115 /* SetupPairingController.swift */,
+				BB0000000000000000000116 /* WatchUnlockModel.swift */,
+				BB0000000000000000000117 /* SetupWindowView.swift */,
+				BB000000000000000000F117 /* SetupFlowView.swift */,
+				BB0000000000000000000118 /* SettingsView.swift */,
+				BB0000000000000000000119 /* WatchUnlockApp.swift */,
+				BB0000000000000000000120 /* TokenDriver.swift */,
+				BB0000000000000000000121 /* Token.swift */,
+				BB0000000000000000000122 /* TokenSession.swift */,
+				BB0000000000000000000123 /* XPCRemoteSigner.swift */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		BB0000000000000000000010 /* WatchUnlock */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB0000000000000000000301 /* Build configuration list for PBXNativeTarget "WatchUnlock" */;
+			buildPhases = (
+				BB0000000000000000000200 /* Sources */,
+				BB0000000000000000000201 /* Frameworks */,
+				BB0000000000000000000202 /* Resources */,
+				BB0000000000000000000203 /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BB0000000000000000000400 /* PBXTargetDependency */,
+			);
+			name = WatchUnlock;
+			productName = WatchUnlock;
+			productReference = BB0000000000000000000012 /* WatchUnlock.app */;
+			productType = "com.apple.product-type.application";
+		};
+		BB0000000000000000000011 /* WatchUnlockToken */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB0000000000000000000302 /* Build configuration list for PBXNativeTarget "WatchUnlockToken" */;
+			buildPhases = (
+				BB0000000000000000000204 /* Sources */,
+				BB0000000000000000000205 /* Frameworks */,
+				BB0000000000000000000206 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WatchUnlockToken;
+			productName = WatchUnlockToken;
+			productReference = BB0000000000000000000013 /* WatchUnlockToken.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		BB0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2600;
+			};
+			buildConfigurationList = BB0000000000000000000300 /* Build configuration list for PBXProject "WatchUnlock" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = BB0000000000000000000002;
+			productRefGroup = BB0000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				BB0000000000000000000010 /* WatchUnlock */,
+				BB0000000000000000000011 /* WatchUnlockToken */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		BB0000000000000000000202 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000000000000000000206 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		BB0000000000000000000200 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BB0000000000000000001101 /* TokenConstants.swift in Sources */,
+				BB0000000000000000001102 /* RemoteSigner.swift in Sources */,
+				BB0000000000000000001103 /* KeyStore.swift in Sources */,
+				BB0000000000000000001104 /* XPCProtocol.swift in Sources */,
+				BB0000000000000000001105 /* X963KDF.swift in Sources */,
+				BB0000000000000000001106 /* WatchProtocol.swift in Sources */,
+				BB0000000000000000001107 /* WatchBleCentral.swift in Sources */,
+				BB0000000000000000001108 /* WatchSessionKey.swift in Sources */,
+				BB0000000000000000001109 /* WatchCounters.swift in Sources */,
+				BB000000000000000000110A /* WatchName.swift in Sources */,
+				BB000000000000000000110B /* RangePolicy.swift in Sources */,
+				BB000000000000000000110C /* AgentStateStore.swift in Sources */,
+				BB000000000000000000110D /* MacPairingMachine.swift in Sources */,
+				BB000000000000000000110E /* SetupStepMachine.swift in Sources */,
+				BB0000000000000000001124 /* BleLinkMachine.swift in Sources */,
+				BB0000000000000000001125 /* WatchRequestRetryMachine.swift in Sources */,
+				BB0000000000000000001126 /* SetupCalibrationMachine.swift in Sources */,
+				BB0000000000000000001127 /* LoginLinkMachine.swift in Sources */,
+				BB0000000000000000001128 /* MaintenanceMachine.swift in Sources */,
+				BB000000000000000000110F /* UnlockToastPanel.swift in Sources */,
+				BB0000000000000000001110 /* WatchRemoteSigner.swift in Sources */,
+				BB0000000000000000001111 /* CertBuilder.swift in Sources */,
+				BB0000000000000000001112 /* TokenRegistrar.swift in Sources */,
+				BB0000000000000000001113 /* DesignSystem.swift in Sources */,
+				BB0000000000000000001114 /* SystemBridge.swift in Sources */,
+				BB0000000000000000001115 /* SetupPairingController.swift in Sources */,
+				BB0000000000000000001116 /* WatchUnlockModel.swift in Sources */,
+				BB0000000000000000001117 /* SetupWindowView.swift in Sources */,
+				BB000000000000000000F118 /* SetupFlowView.swift in Sources */,
+				BB0000000000000000001118 /* SettingsView.swift in Sources */,
+				BB0000000000000000001119 /* WatchUnlockApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000000000000000000204 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BB0000000000000000001201 /* TokenConstants.swift in Sources */,
+				BB0000000000000000001202 /* RemoteSigner.swift in Sources */,
+				BB0000000000000000001203 /* KeyStore.swift in Sources */,
+				BB0000000000000000001204 /* XPCProtocol.swift in Sources */,
+				BB0000000000000000001205 /* TokenDriver.swift in Sources */,
+				BB0000000000000000001206 /* Token.swift in Sources */,
+				BB0000000000000000001207 /* TokenSession.swift in Sources */,
+				BB0000000000000000001208 /* XPCRemoteSigner.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BB0000000000000000000400 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BB0000000000000000000011 /* WatchUnlockToken */;
+			targetProxy = BB0000000000000000000401 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		BB0000000000000000000303 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		BB0000000000000000000304 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		BB0000000000000000000305 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = App/WatchUnlock.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.marcoslor.watchunlock;
+				PRODUCT_NAME = WatchUnlock;
+			};
+			name = Debug;
+		};
+		BB0000000000000000000306 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = App/WatchUnlock.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.marcoslor.watchunlock;
+				PRODUCT_NAME = WatchUnlock;
+			};
+			name = Release;
+		};
+		BB0000000000000000000307 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Extension/WatchUnlockToken.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Extension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.marcoslor.watchunlock.token;
+				PRODUCT_NAME = WatchUnlockToken;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		BB0000000000000000000308 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Extension/WatchUnlockToken.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Extension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.marcoslor.watchunlock.token;
+				PRODUCT_NAME = WatchUnlockToken;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		BB0000000000000000000300 /* Build configuration list for PBXProject "WatchUnlock" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB0000000000000000000303 /* Debug */,
+				BB0000000000000000000304 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BB0000000000000000000301 /* Build configuration list for PBXNativeTarget "WatchUnlock" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB0000000000000000000305 /* Debug */,
+				BB0000000000000000000306 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BB0000000000000000000302 /* Build configuration list for PBXNativeTarget "WatchUnlockToken" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB0000000000000000000307 /* Debug */,
+				BB0000000000000000000308 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = BB0000000000000000000001 /* Project object */;
+}

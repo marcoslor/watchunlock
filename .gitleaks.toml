@@ -1,0 +1,8 @@
+# The protocol tests carry fixed, made-up test vectors (keys and MACs shared
+# with the Swift side). They are not secrets.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "cross-language protocol test vectors"
+paths = ['''watch-app/app/src/test/.*''']

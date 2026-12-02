@@ -1,0 +1,46 @@
+<resources>
+    <!-- The product name. Every other string names the app through it. -->
+    <string name="app_name">WatchUnlock</string>
+    <string name="notification_channel_name">WatchUnlock</string>
+    <string name="notification_title">WatchUnlock is on</string>
+
+    <!-- First open (WATCH-10) -->
+    <string name="onboarding_body">Unlock your Mac by touching it while you wear this watch.</string>
+    <string name="onboarding_permissions">It needs Nearby devices to talk to your Mac, and notifications to keep the link running.</string>
+    <string name="action_continue">Continue</string>
+
+    <!-- Home (WATCH-1, -2, -4, -10, -11) -->
+    <string name="home_allow">Allow</string>
+    <string name="home_screen_lock">Screen lock settings</string>
+    <string name="home_pair_mac">Pair a Mac</string>
+    <string name="home_pause">Pause</string>
+    <string name="home_pause_detail">Paused until you turn it back on</string>
+    <string name="home_last_unlocked">Last unlocked %1$s</string>
+    <string name="home_not_unlocked_yet">Not unlocked yet</string>
+    <string name="home_about">About</string>
+
+    <!-- Pairing (PAIR-3, PAIR-7) -->
+    <string name="pairing_open_on_mac">Open %1$s on your Mac to pair.</string>
+    <string name="pairing_time_left">%1$s left</string>
+    <string name="pairing_cancel">Cancel</string>
+    <string name="pairing_declined">Pairing declined.</string>
+    <string name="pairing_timed_out">Pairing timed out.</string>
+    <string name="pairing_paired">Paired with %1$s.</string>
+    <string name="pairing_try_again">Try again</string>
+    <string name="pairing_replace_title">Replace %1$s?</string>
+    <string name="pairing_replace_unknown_mac">Mac</string>
+    <string name="pairing_replace_body">This watch can unlock one Mac at a time.</string>
+    <string name="pairing_code_title">Pair with %1$s?</string>
+    <string name="pairing_code_description">Code %1$s</string>
+
+    <!-- Mac detail and Remove (WATCH-11) -->
+    <string name="mac_pair_different">Pair a different Mac</string>
+    <string name="mac_remove">Remove</string>
+    <string name="remove_title">Remove %1$s?</string>
+    <string name="remove_body">It won\'t unlock with this watch.</string>
+
+    <!-- About -->
+    <string name="about_security">Security</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_body">Keys never leave this watch. Unlocking works only while the watch is on your wrist and unlocked.</string>
+</resources>

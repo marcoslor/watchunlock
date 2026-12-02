@@ -1,0 +1,44 @@
+.DS_Store
+# Watch app (Android / Wear OS)
+watch-app/.gradle/
+watch-app/.kotlin/
+watch-app/build/
+watch-app/app/build/
+watch-app/local.properties
+local.properties
+.gradle/
+*.apk
+*.aab
+# macOS / Swift
+build/
+.build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+# Packaging outputs
+dist/
+# Compiled spike binaries
+smartcard-poc/Helper/pinhelper
+smartcard-poc/LockOverlay/LockOverlay
+# Python
+__pycache__/
+*.pyc
+# Local captures and measurements: they can show a person's lock screen,
+# name, wallpaper or daily routine. Summaries go in docs/research/.
+smartcard-poc/LockOverlay/*.jpg
+smartcard-poc/rssi-runs/
+shots/
+*.log
+/tmp/
+.agent/
+.work/
+
+# Per-machine agent rules
+*.local.md
+
+# Signing keys never belong here
+*.jks
+*.keystore
+*.p12
+*.pem
+*.der

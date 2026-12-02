@@ -1,0 +1,69 @@
+name: Bug report
+description: Something does not work as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "A way to unlock a Mac without the watch's approval is a vulnerability: report it privately from the Security tab, not here."
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Lock the Mac with ⌃⌘Q\n2. Wait 1 minute\n3. Press a key"
+    validations:
+      required: true
+  - type: dropdown
+    id: watchstate
+    attributes:
+      label: The watch at the time
+      multiple: true
+      options:
+        - On my wrist, unlocked
+        - Off my wrist
+        - Locked
+        - Bedtime, theater or battery-saver mode on
+        - In another room
+        - Don't know
+    validations:
+      required: true
+  - type: input
+    id: watch
+    attributes:
+      label: Watch model and Wear OS version
+      placeholder: "Galaxy Watch8 Classic, Wear OS 6"
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac model and macOS version
+      placeholder: "MacBook Air M2, macOS 26.3"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: WatchUnlock commit or version
+      description: Mac app and watch app, if they differ.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "Warning: check them first. Logs must not contain key material, nonces, the PIN, or names of people, Macs or watches. If unsure, leave a line out."
+      render: text
+    validations:
+      required: false

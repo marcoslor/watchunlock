@@ -1,0 +1,23 @@
+# K2: Mac unit checks and WatchUnlock.app bundle build.
+name: Mac
+on:
+  pull_request:
+    paths: ['smartcard-poc/**', 'macos/**', 'scripts/**', 'VERSION', '.github/workflows/mac.yml']
+  push:
+    branches: [main]
+    paths: ['smartcard-poc/**', 'macos/**', 'scripts/**', 'VERSION', '.github/workflows/mac.yml']
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  k2-and-build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: K2 Mac unit checks
+        run: bash scripts/test-mac.sh
+      - name: Build WatchUnlock.app bundle
+        run: bash macos/build.sh
