@@ -26,6 +26,7 @@
 		BB0000000000000000001126 /* SetupCalibrationMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000126 /* SetupCalibrationMachine.swift */; };
 		BB0000000000000000001127 /* LoginLinkMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000127 /* LoginLinkMachine.swift */; };
 		BB0000000000000000001128 /* MaintenanceMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000128 /* MaintenanceMachine.swift */; };
+		BB00000000000000000B00FE /* AppMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A00FE /* AppMode.swift */; };
 		BB000000000000000000110F /* UnlockToastPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000010F /* UnlockToastPanel.swift */; };
 		BB0000000000000000001110 /* WatchRemoteSigner.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000110 /* WatchRemoteSigner.swift */; };
 		BB0000000000000000001111 /* CertBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000111 /* CertBuilder.swift */; };
@@ -36,6 +37,18 @@
 		BB0000000000000000001116 /* WatchUnlockModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000116 /* WatchUnlockModel.swift */; };
 		BB0000000000000000001117 /* SetupWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000117 /* SetupWindowView.swift */; };
 		BB000000000000000000F118 /* SetupFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000F117 /* SetupFlowView.swift */; };
+		BB00000000000000000B0000 /* AppEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A0000 /* AppEntry.swift */; };
+		BB00000000000000000B0001 /* AgentMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A0001 /* AgentMain.swift */; };
+		BB00000000000000000B0002 /* AgentXPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A0002 /* AgentXPC.swift */; };
+		BB00000000000000000B0003 /* LatencyMeasure.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A0003 /* LatencyMeasure.swift */; };
+		BB00000000000000000B0004 /* LockMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A0004 /* LockMachine.swift */; };
+		BB00000000000000000B0005 /* LockWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A0005 /* LockWatcher.swift */; };
+		BB00000000000000000B0006 /* Pairing.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A0006 /* Pairing.swift */; };
+		BB00000000000000000B0007 /* RegistrationRepair.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A0007 /* RegistrationRepair.swift */; };
+		BB00000000000000000B0008 /* RssiCalibration.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A0008 /* RssiCalibration.swift */; };
+		BB00000000000000000B0009 /* BleMeasure.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A0009 /* BleMeasure.swift */; };
+		BB00000000000000000B000A /* LockInputMonitorMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A000A /* LockInputMonitorMachine.swift */; };
+		BB00000000000000000B000B /* TypingTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A000B /* TypingTarget.swift */; };
 		BB0000000000000000001118 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000118 /* SettingsView.swift */; };
 		BB0000000000000000001119 /* WatchUnlockApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000119 /* WatchUnlockApp.swift */; };
 
@@ -93,6 +106,7 @@
 		BB0000000000000000000125 /* WatchRequestRetryMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchRequestRetryMachine.swift; path = "../smartcard-poc/Sources/Shared/WatchRequestRetryMachine.swift"; sourceTree = "<group>"; };
 		BB0000000000000000000126 /* SetupCalibrationMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SetupCalibrationMachine.swift; path = "../smartcard-poc/Sources/Shared/SetupCalibrationMachine.swift"; sourceTree = "<group>"; };
 		BB0000000000000000000127 /* LoginLinkMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LoginLinkMachine.swift; path = "../smartcard-poc/Sources/Shared/LoginLinkMachine.swift"; sourceTree = "<group>"; };
+		BB00000000000000000A00FE /* AppMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppMode.swift; path = "../smartcard-poc/Sources/Shared/AppMode.swift"; sourceTree = "<group>"; };
 		BB0000000000000000000128 /* MaintenanceMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MaintenanceMachine.swift; path = "../smartcard-poc/Sources/Shared/MaintenanceMachine.swift"; sourceTree = "<group>"; };
 		BB000000000000000000010F /* UnlockToastPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = UnlockToastPanel.swift; path = "../smartcard-poc/Sources/Shared/UnlockToastPanel.swift"; sourceTree = "<group>"; };
 		BB0000000000000000000110 /* WatchRemoteSigner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchRemoteSigner.swift; path = "../smartcard-poc/Sources/Shared/WatchRemoteSigner.swift"; sourceTree = "<group>"; };
@@ -104,6 +118,18 @@
 		BB0000000000000000000116 /* WatchUnlockModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchUnlockModel.swift; path = "Sources/WatchUnlockModel.swift"; sourceTree = "<group>"; };
 		BB0000000000000000000117 /* SetupWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SetupWindowView.swift; path = "Sources/SetupWindowView.swift"; sourceTree = "<group>"; };
 		BB000000000000000000F117 /* SetupFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SetupFlowView.swift; path = "Sources/SetupFlowView.swift"; sourceTree = "<group>"; };
+		BB00000000000000000A0000 /* AppEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppEntry.swift; path = "Sources/AppEntry.swift"; sourceTree = "<group>"; };
+		BB00000000000000000A0001 /* AgentMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AgentMain.swift; path = "../smartcard-poc/Agent/AgentSources/AgentMain.swift"; sourceTree = "<group>"; };
+		BB00000000000000000A0002 /* AgentXPC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AgentXPC.swift; path = "../smartcard-poc/Agent/AgentSources/AgentXPC.swift"; sourceTree = "<group>"; };
+		BB00000000000000000A0003 /* LatencyMeasure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LatencyMeasure.swift; path = "../smartcard-poc/Agent/AgentSources/LatencyMeasure.swift"; sourceTree = "<group>"; };
+		BB00000000000000000A0004 /* LockMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LockMachine.swift; path = "../smartcard-poc/Agent/AgentSources/LockMachine.swift"; sourceTree = "<group>"; };
+		BB00000000000000000A0005 /* LockWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LockWatcher.swift; path = "../smartcard-poc/Agent/AgentSources/LockWatcher.swift"; sourceTree = "<group>"; };
+		BB00000000000000000A0006 /* Pairing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Pairing.swift; path = "../smartcard-poc/Agent/AgentSources/Pairing.swift"; sourceTree = "<group>"; };
+		BB00000000000000000A0007 /* RegistrationRepair.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RegistrationRepair.swift; path = "../smartcard-poc/Agent/AgentSources/RegistrationRepair.swift"; sourceTree = "<group>"; };
+		BB00000000000000000A0008 /* RssiCalibration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RssiCalibration.swift; path = "../smartcard-poc/Agent/AgentSources/RssiCalibration.swift"; sourceTree = "<group>"; };
+		BB00000000000000000A0009 /* BleMeasure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BleMeasure.swift; path = "../smartcard-poc/Sources/Shared/BleMeasure.swift"; sourceTree = "<group>"; };
+		BB00000000000000000A000A /* LockInputMonitorMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LockInputMonitorMachine.swift; path = "../smartcard-poc/Sources/Shared/LockInputMonitorMachine.swift"; sourceTree = "<group>"; };
+		BB00000000000000000A000B /* TypingTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TypingTarget.swift; path = "../smartcard-poc/Sources/Shared/TypingTarget.swift"; sourceTree = "<group>"; };
 		BB0000000000000000000118 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SettingsView.swift; path = "Sources/SettingsView.swift"; sourceTree = "<group>"; };
 		BB0000000000000000000119 /* WatchUnlockApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchUnlockApp.swift; path = "Sources/WatchUnlockApp.swift"; sourceTree = "<group>"; };
 		BB0000000000000000000120 /* TokenDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TokenDriver.swift; path = "../smartcard-poc/Sources/Extension/TokenDriver.swift"; sourceTree = "<group>"; };
@@ -170,6 +196,7 @@
 				BB0000000000000000000125 /* WatchRequestRetryMachine.swift */,
 				BB0000000000000000000126 /* SetupCalibrationMachine.swift */,
 				BB0000000000000000000127 /* LoginLinkMachine.swift */,
+				BB00000000000000000A00FE /* AppMode.swift */,
 				BB0000000000000000000128 /* MaintenanceMachine.swift */,
 				BB000000000000000000010F /* UnlockToastPanel.swift */,
 				BB0000000000000000000110 /* WatchRemoteSigner.swift */,
@@ -181,6 +208,18 @@
 				BB0000000000000000000116 /* WatchUnlockModel.swift */,
 				BB0000000000000000000117 /* SetupWindowView.swift */,
 				BB000000000000000000F117 /* SetupFlowView.swift */,
+				BB00000000000000000A0000 /* AppEntry.swift */,
+				BB00000000000000000A0001 /* AgentMain.swift */,
+				BB00000000000000000A0002 /* AgentXPC.swift */,
+				BB00000000000000000A0003 /* LatencyMeasure.swift */,
+				BB00000000000000000A0004 /* LockMachine.swift */,
+				BB00000000000000000A0005 /* LockWatcher.swift */,
+				BB00000000000000000A0006 /* Pairing.swift */,
+				BB00000000000000000A0007 /* RegistrationRepair.swift */,
+				BB00000000000000000A0008 /* RssiCalibration.swift */,
+				BB00000000000000000A0009 /* BleMeasure.swift */,
+				BB00000000000000000A000A /* LockInputMonitorMachine.swift */,
+				BB00000000000000000A000B /* TypingTarget.swift */,
 				BB0000000000000000000118 /* SettingsView.swift */,
 				BB0000000000000000000119 /* WatchUnlockApp.swift */,
 				BB0000000000000000000120 /* TokenDriver.swift */,
@@ -297,6 +336,7 @@
 				BB0000000000000000001125 /* WatchRequestRetryMachine.swift in Sources */,
 				BB0000000000000000001126 /* SetupCalibrationMachine.swift in Sources */,
 				BB0000000000000000001127 /* LoginLinkMachine.swift in Sources */,
+				BB00000000000000000B00FE /* AppMode.swift in Sources */,
 				BB0000000000000000001128 /* MaintenanceMachine.swift in Sources */,
 				BB000000000000000000110F /* UnlockToastPanel.swift in Sources */,
 				BB0000000000000000001110 /* WatchRemoteSigner.swift in Sources */,
@@ -308,6 +348,18 @@
 				BB0000000000000000001116 /* WatchUnlockModel.swift in Sources */,
 				BB0000000000000000001117 /* SetupWindowView.swift in Sources */,
 				BB000000000000000000F118 /* SetupFlowView.swift in Sources */,
+				BB00000000000000000B0000 /* AppEntry.swift in Sources */,
+				BB00000000000000000B0001 /* AgentMain.swift in Sources */,
+				BB00000000000000000B0002 /* AgentXPC.swift in Sources */,
+				BB00000000000000000B0003 /* LatencyMeasure.swift in Sources */,
+				BB00000000000000000B0004 /* LockMachine.swift in Sources */,
+				BB00000000000000000B0005 /* LockWatcher.swift in Sources */,
+				BB00000000000000000B0006 /* Pairing.swift in Sources */,
+				BB00000000000000000B0007 /* RegistrationRepair.swift in Sources */,
+				BB00000000000000000B0008 /* RssiCalibration.swift in Sources */,
+				BB00000000000000000B0009 /* BleMeasure.swift in Sources */,
+				BB00000000000000000B000A /* LockInputMonitorMachine.swift in Sources */,
+				BB00000000000000000B000B /* TypingTarget.swift in Sources */,
 				BB0000000000000000001118 /* SettingsView.swift in Sources */,
 				BB0000000000000000001119 /* WatchUnlockApp.swift in Sources */,
 			);

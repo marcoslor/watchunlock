@@ -55,6 +55,9 @@ struct LoginLinkMachine: Equatable {
 
     enum State: Equatable {
         case idle
+        /// The agent is looking for the watch; nothing is on the watch yet (PAIR-15).
+        case reachingWatch
+        /// The agent reached the watch and asked it to approve.
         case approvingOnWatch
         case waitingForAdminPassword(hashHex: String)
         case linked
@@ -63,6 +66,8 @@ struct LoginLinkMachine: Equatable {
 
     enum Event: Equatable {
         case start
+        /// The agent connected to the watch and sent the approval request (PAIR-15).
+        case watchReached
         case cardPrepared(hashHex: String)
         case cardPrepFailed(Failure)
         case adminSucceeded
@@ -91,7 +96,7 @@ struct LoginLinkMachine: Equatable {
 
     var isBusy: Bool {
         switch state {
-        case .approvingOnWatch, .waitingForAdminPassword: return true
+        case .reachingWatch, .approvingOnWatch, .waitingForAdminPassword: return true
         case .idle, .linked, .failed: return false
         }
     }
@@ -103,8 +108,10 @@ struct LoginLinkMachine: Equatable {
 
     var progressMessage: String? {
         switch state {
+        case .reachingWatch:
+            return "Looking for your watch… Keep WatchUnlock open on it, near your Mac."
         case .approvingOnWatch:
-            return "Waiting for you to approve on your watch…"
+            return "Approve on your watch."
         case .waitingForAdminPassword:
             return "Approved on watch. Enter your Mac password in the macOS prompt…"
         case .idle, .linked, .failed:
@@ -124,17 +131,24 @@ struct LoginLinkMachine: Equatable {
             return []
 
         case (.idle, .start), (.failed, .start):
-            state = .approvingOnWatch
+            state = .reachingWatch
             return [.pauseSetupSampler, .prepareCardViaAgent]
 
-        case (.approvingOnWatch, .start), (.waitingForAdminPassword, .start), (.linked, .start):
+        case (.reachingWatch, .start), (.approvingOnWatch, .start), (.waitingForAdminPassword, .start), (.linked, .start):
             return []
 
-        case (.approvingOnWatch, .cardPrepared(let hashHex)):
+        case (.reachingWatch, .watchReached):
+            state = .approvingOnWatch
+            return []
+
+        case (_, .watchReached):
+            return []
+
+        case (.reachingWatch, .cardPrepared(let hashHex)), (.approvingOnWatch, .cardPrepared(let hashHex)):
             state = .waitingForAdminPassword(hashHex: hashHex)
             return [.removeCard, .promptAdminScAuthPair(hashHex: hashHex)]
 
-        case (.approvingOnWatch, .cardPrepFailed(let failure)):
+        case (.reachingWatch, .cardPrepFailed(let failure)), (.approvingOnWatch, .cardPrepFailed(let failure)):
             state = .failed(failure)
             return [.dropAgentSetupLink]
 
@@ -152,6 +166,7 @@ struct LoginLinkMachine: Equatable {
             return [.dropAgentSetupLink, .rollbackCardRegistration]
 
         case (.idle, _), (.linked, _), (.failed, _),
+             (.reachingWatch, .adminSucceeded), (.reachingWatch, .adminCancelled), (.reachingWatch, .adminFailed),
              (.approvingOnWatch, .adminSucceeded), (.approvingOnWatch, .adminCancelled), (.approvingOnWatch, .adminFailed),
              (.waitingForAdminPassword, .cardPrepared), (.waitingForAdminPassword, .cardPrepFailed):
             return []

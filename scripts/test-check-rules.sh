@@ -306,6 +306,25 @@ silent "the app asking only whether the key is stored passes" "macos/Sources/Mod
 silent "shared code (the agent) may read the key" "$SRC/Signer.swift" R-KEY-3
 exit_is "isStored and agent reads pass" 0
 
+# --- R-AGENT-1: the agent never runs an AppKit app ---------------------------
+
+new_repo agent1
+mkdir -p smartcard-poc/Agent/AgentSources
+printf 'let app = NSApplication.shared\napp.setActivationPolicy(.accessory)\nfinal class D: NSObject, NSApplicationDelegate {}\n' > smartcard-poc/Agent/AgentSources/AgentMain.swift
+run_check
+expect "R-AGENT-1 flags NSApplication.shared in the agent" "smartcard-poc/Agent/AgentSources/AgentMain.swift:1" R-AGENT-1 1
+expect "R-AGENT-1 flags an activation policy in the agent" "smartcard-poc/Agent/AgentSources/AgentMain.swift:2" R-AGENT-1 1
+expect "R-AGENT-1 flags NSApplicationDelegate in the agent" "smartcard-poc/Agent/AgentSources/AgentMain.swift:3" R-AGENT-1 1
+
+new_repo agent1ok
+mkdir -p smartcard-poc/Agent/AgentSources macos/Sources
+printf '// NSApplication.shared would make bluetoothd treat the agent as a background app\nRunLoop.main.run()\n' > smartcard-poc/Agent/AgentSources/AgentMain.swift
+printf 'let app = NSApplication.shared\n' > macos/Sources/App.swift
+run_check
+silent "a comment naming NSApplication passes" "smartcard-poc/Agent/AgentSources/AgentMain.swift" R-AGENT-1
+silent "the window app may run NSApplication" "macos/Sources/App.swift" R-AGENT-1
+exit_is "agent without an app loop passes" 0
+
 # --- R-SUPP-1 and R-CHECK-1 are REVIEW lines: exit 0 -------------------------
 
 new_repo supp

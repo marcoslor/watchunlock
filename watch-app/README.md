@@ -50,16 +50,16 @@ wrapper (cached Gradle 8.13). Android SDK is read from `local.properties`.
 ```sh
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17
 export PATH="$JAVA_HOME/bin:$PATH"
-./gradlew assembleDebug
+./gradlew assembleRelease   # R8-optimised; assembleDebug is far slower on the watch
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`
+APK: `app/build/outputs/apk/release/app-release.apk` (signed with the debug key unless `WATCHUNLOCK_KEYSTORE` is set)
 
 ## Install / permissions
 
 ```sh
 WATCH=<the watch serial from adb devices>
-adb -s "$WATCH" install -r app/build/outputs/apk/debug/app-debug.apk
+adb -s "$WATCH" install -r app/build/outputs/apk/release/app-release.apk
 adb -s "$WATCH" shell pm grant io.github.marcoslor.watchunlock android.permission.BLUETOOTH_CONNECT
 adb -s "$WATCH" shell pm grant io.github.marcoslor.watchunlock android.permission.BLUETOOTH_ADVERTISE
 adb -s "$WATCH" shell pm grant io.github.marcoslor.watchunlock android.permission.BLUETOOTH_SCAN

@@ -1,24 +1,25 @@
 import Foundation
 
 /// Pure state machine for Settings → Troubleshooting: Repair, Remove Watch and
-/// Uninstall (MAC-6, MAC-7, MAC-16, MAC-17).
+/// Reset (MAC-6, MAC-7, MAC-16, MAC-17). Reset was called Uninstall; the app
+/// stays installed and setup starts over, so it is a reset (MAC-22).
 ///
 /// Every job takes the card out first, so the one admin prompt it may open takes
 /// the account password (a registered card makes macOS ask for its PIN; MAC-16).
-/// Remove Watch and Uninstall run their admin step before they delete anything
+/// Remove Watch and Reset run their admin step before they delete anything
 /// local, and delete only once it succeeded. A cancelled or failed prompt changes
 /// nothing local (MAC-17).
 struct MaintenanceMachine: Equatable {
     enum Job: Equatable, CustomStringConvertible {
         case repair
         case removeWatch
-        case uninstall
+        case resetApp
 
         var description: String {
             switch self {
             case .repair: return "Repair"
             case .removeWatch: return "Remove Watch"
-            case .uninstall: return "Uninstall"
+            case .resetApp: return "Reset"
             }
         }
     }
@@ -39,7 +40,7 @@ struct MaintenanceMachine: Equatable {
         case repaired
         case repairNeedsNewPairing
         case watchRemoved
-        case uninstalled
+        case appReset
         case cancelled(Job)
         case failed(Job, String)
 
@@ -47,14 +48,14 @@ struct MaintenanceMachine: Equatable {
             switch self {
             case .repaired, .repairNeedsNewPairing: return .repair
             case .watchRemoved: return .removeWatch
-            case .uninstalled: return .uninstall
+            case .appReset: return .resetApp
             case .cancelled(let job), .failed(let job, _): return job
             }
         }
 
         var succeeded: Bool {
             switch self {
-            case .repaired, .watchRemoved, .uninstalled: return true
+            case .repaired, .watchRemoved, .appReset: return true
             case .repairNeedsNewPairing, .cancelled, .failed: return false
             }
         }
@@ -67,8 +68,8 @@ struct MaintenanceMachine: Equatable {
                 return "This Mac no longer has your watch's certificates. Remove the watch and pair it again."
             case .watchRemoved:
                 return "Watch removed."
-            case .uninstalled:
-                return "Remove WatchUnlock from your watch too."
+            case .appReset:
+                return "WatchUnlock was reset. To uninstall it, move it to the Trash, and remove WatchUnlock from your watch."
             case .cancelled(let job):
                 return "\(job) cancelled. " + Self.nothingChanged(job)
             case .failed(let job, let reason):
@@ -93,7 +94,8 @@ struct MaintenanceMachine: Equatable {
         case adminSucceeded
         case adminCancelled
         case adminFailed(String)
-        case reset
+        /// Back to idle, forgetting the last outcome.
+        case clear
     }
 
     enum Action: Equatable {
@@ -124,7 +126,7 @@ struct MaintenanceMachine: Equatable {
         return false
     }
 
-    var didUninstall: Bool { state == .finished(.uninstalled) }
+    var didReset: Bool { state == .finished(.appReset) }
 
     /// The last outcome's sentence, shown only under the job that produced it.
     func message(for job: Job) -> String? {
@@ -135,7 +137,7 @@ struct MaintenanceMachine: Equatable {
 
     mutating func handle(_ event: Event) -> [Action] {
         switch (state, event) {
-        case (_, .reset):
+        case (_, .clear):
             state = .idle
             return []
 
@@ -153,8 +155,8 @@ struct MaintenanceMachine: Equatable {
             case .removeWatch:
                 state = .finished(.watchRemoved)
                 return [.deleteWatchState]
-            case .uninstall:
-                state = .finished(.uninstalled)
+            case .resetApp:
+                state = .finished(.appReset)
                 return [.deleteAllLocalState]
             }
 
@@ -186,13 +188,13 @@ struct MaintenanceMachine: Equatable {
             state = .waitingForAdmin(.repair)
             return [.removeCard, .registerAgent, .runScAuthPair(hashHex: hash)]
 
-        case .removeWatch, .uninstall:
+        case .removeWatch, .resetApp:
             let delete: Action = job == .removeWatch ? .deleteWatchState : .deleteAllLocalState
             if let hash = reality.loginKeyHash, reality.scAuthPaired {
                 state = .waitingForAdmin(job)
                 return [.removeCard, .runScAuthUnpair(hashHex: hash)]
             }
-            state = .finished(job == .removeWatch ? .watchRemoved : .uninstalled)
+            state = .finished(job == .removeWatch ? .watchRemoved : .appReset)
             return [.removeCard, delete]
         }
     }

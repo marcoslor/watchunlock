@@ -107,6 +107,8 @@ struct SetupStepMachine: Equatable {
         case unlockedByWatch
         case skipTryIt
         case startOverToPair
+        /// MAC-6, MAC-22: Reset removed everything; setup starts at Welcome.
+        case appReset
         case reconcile(SystemReality)
     }
 
@@ -128,6 +130,10 @@ struct SetupStepMachine: Equatable {
         case (_, .startOverToPair):
             pairCompleted = false
             step = .pair
+
+        case (_, .appReset):
+            pairCompleted = false
+            step = .welcome
 
         case (_, .reconcile(let reality)):
             reconcile(with: reality)

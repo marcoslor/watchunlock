@@ -52,7 +52,8 @@ struct SetupWindowView: View {
             loginLinkButtonTitle: model.loginLinkButtonTitle,
             agentRequiresApproval: model.agentRequiresApproval,
             tryItHint: model.tryItRefusalHint,
-            showInMenuBar: model.showInMenuBar,
+            resetNotice: model.resetNotice,
+            translocated: AgentLaunchPolicy.isTranslocated(bundlePath: Bundle.main.bundlePath),
         )
     }
 
@@ -79,11 +80,11 @@ struct SetupWindowView: View {
             openAccessibility: { model.openAccessibilityAndPrompt() },
             tryItAppeared: { model.enableTypingForTryIt() },
             skipTryIt: { model.advanceSetup(.skipTryIt) },
-            setShowInMenuBar: { model.showInMenuBar = $0 },
             finish: {
                 model.pairingController.sendCalibration(.windowClosed)
                 onClose()
             },
+            quit: { NSApp.terminate(nil) },
         )
     }
 

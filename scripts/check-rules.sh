@@ -27,7 +27,7 @@ import sys
 
 REVIEW_RULES = {"R-SUPP-1", "R-CHECK-1"}
 RULE_ORDER = ["R-SWIFT-1", "R-SWIFT-2", "R-SWIFT-3", "R-SWIFT-4", "R-SWIFT-5",
-              "R-TEST-1", "R-KEY-2", "R-KEY-3", "R-PRIV-1", "R-AUTH-1", "R-SUPP-1", "R-CHECK-1"]
+              "R-TEST-1", "R-KEY-2", "R-KEY-3", "R-AGENT-1", "R-PRIV-1", "R-AUTH-1", "R-SUPP-1", "R-CHECK-1"]
 TEXT_EXT = (".swift", ".kt", ".kts", ".java", ".sh", ".json", ".md", ".py", ".plist")
 
 # Where the code lives. Change these, not the rules, when the layout moves.
@@ -408,6 +408,28 @@ def check_app_key_read(path, added):
                 "(only the agent reads the keys)")
 
 
+# --- R-AGENT-1: the agent never runs an AppKit app ---------------------------
+
+AGENT_SRC = ("smartcard-poc/Agent/AgentSources/",)
+AGENT_APPKIT_APP = re.compile(r"\bNSApplication\.shared\b|\bNSApp\b|\bsetActivationPolicy\b|"
+                              r"\bNSApplicationDelegate\b|\bNSApplicationMain\b")
+
+
+def check_agent_app(path, added):
+    """The agent (MAC-21, `WatchUnlock --agent`) runs a plain run loop. As an
+    NSApplication it counts as an app in the background: bluetoothd then gives
+    its scans no advertisements and it never finds the watch, at the lock
+    screen or for Link to Login (2026-12-02, MAC-23)."""
+    if not (path.startswith(AGENT_SRC) and path.endswith(".swift")):
+        return
+    for n, text in sorted(added.items()):
+        code, _ = split_code(text)
+        if AGENT_APPKIT_APP.search(code):
+            add(path, n, "R-AGENT-1",
+                "the agent runs as an AppKit app; bluetoothd then treats it as a "
+                "background app and its scans find no watch (MAC-23)")
+
+
 # --- R-AUTH-1: lock screen only ----------------------------------------------
 
 AUTH_WRITE = re.compile(r"authorizationdb\s+write|/etc/pam\.d|/Library/Security/SecurityAgentPlugins|"
@@ -499,6 +521,7 @@ def main():
         check_privacy(path, added)
         check_key_material(path, added)
         check_app_key_read(path, added)
+        check_agent_app(path, added)
         check_suppressions(path, added)
         check_auth(path, added)
         check_weakened(path, info, lines, base,

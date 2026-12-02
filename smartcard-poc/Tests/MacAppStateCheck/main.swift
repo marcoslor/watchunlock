@@ -152,6 +152,29 @@ check(SetupStep.welcome.summary == "Touch your Mac while you wear your watch. Yo
       && SetupStep.tryIt.summary == "Lock your Mac with ⌃⌘Q, then press any key."
       && SetupStep.done.summary == "Touch your locked Mac while wearing your unlocked watch to unlock it.",
       "each setup step's one line is UX.md §5's (MAC-19)")
+// PAIR-13: after Remove Watch or Reset the pairing screen starts over; a remembered
+// "Paired" never blocks a new pairing (2026-12-02: setup showed "Paired with …" and no way on).
+var pairAgain = MacPairingMachine()
+_ = pairAgain.handle(.start(bluetoothAuthorized: true))
+_ = pairAgain.handle(.codeReceived(code: "123456", watchName: "Galaxy Watch"))
+check(pairAgain.handle(.confirmed(watchName: "Galaxy Watch")) == .paired(watchName: "Galaxy Watch"), "PAIR-13: setup pairs")
+check(pairAgain.handle(.start(bluetoothAuthorized: true)) == .paired(watchName: "Galaxy Watch"), "PAIR-13: start alone leaves a finished pairing as it is")
+check(pairAgain.handle(.reset) == .idle && pairAgain.primaryMessage == nil, "PAIR-13: reset clears a finished pairing")
+check(pairAgain.handle(.start(bluetoothAuthorized: true)) == .lookingForWatch, "PAIR-13: after reset, pairing starts again")
+check(pairAgain.handle(.reset) == .idle, "PAIR-13: reset also stops a search")
+
+// PAIR-14: the Pair step looks for the watch until it pairs or the person leaves the step.
+// (2026-12-02: the Mac reached the watch before Pair a Mac was open, got pair:closed and gave up.)
+typealias PS = PairingSearch
+check(PS.keepsLooking(after: .notFound), "PAIR-14: no watch in range yet keeps looking")
+check(PS.keepsLooking(after: .connectFailed), "PAIR-14: a dropped or refused connection keeps looking")
+check(PS.keepsLooking(after: .watchRejected("pair:closed")), "PAIR-14: a watch that isn't showing Pair a Mac yet keeps looking")
+check(!PS.keepsLooking(after: .watchRejected("auth:version")), "PAIR-14: a watch app too old or new stops with Could not connect")
+check(!PS.keepsLooking(after: .badReply), "PAIR-14: a garbled reply stops with Could not connect")
+check(PS.retryDelay(after: .watchRejected("pair:closed")) >= 2 && PS.retryDelay(after: .connectFailed) >= 2,
+      "PAIR-14: it waits between tries so it doesn't keep the watch's radio busy")
+check(PS.scanSlice > 0 && PS.scanSlice <= 15, "PAIR-14: each scan is short, so leaving the step stops the search quickly")
+
 var pairLooking = MacPairingMachine()
 _ = pairLooking.handle(.start(bluetoothAuthorized: true))
 check(SetupStep.pair.summary == pairLooking.primaryMessage,
@@ -260,15 +283,32 @@ check(cal.handle(.reset) == [] && cal.state == .idle,
 
 var loginLink = LoginLinkMachine()
 check(loginLink.handle(.start) == [.pauseSetupSampler, .prepareCardViaAgent]
-      && loginLink.isBusy && loginLink.state == .approvingOnWatch,
+      && loginLink.isBusy && loginLink.state == .reachingWatch,
       "LoginLink start pauses setup sampler and prepares card via Agent (PAIR-9)")
+// PAIR-15: "approve on your watch" only once the request reached the watch
+// (2026-12-02: the Mac never found the watch, and the window said it was
+// waiting for an approval the watch never showed).
+check(loginLink.progressMessage == "Looking for your watch… Keep WatchUnlock open on it, near your Mac.",
+      "PAIR-15: before the agent reaches the watch, setup says it is looking for it")
+check(loginLink.handle(.watchReached) == [] && loginLink.state == .approvingOnWatch && loginLink.isBusy
+      && loginLink.progressMessage == "Approve on your watch.",
+      "PAIR-15: once the agent reached the watch, setup asks to approve on it")
+check(loginLink.handle(.watchReached) == [] && loginLink.state == .approvingOnWatch,
+      "PAIR-15: a second watchReached changes nothing")
 check(loginLink.handle(.start) == [], "duplicate start while busy is ignored")
 check(loginLink.handle(.cardPrepFailed(.fromWatchReason("gate:keyguard-locked"))) == [.dropAgentSetupLink]
       && loginLink.errorMessage == "Unlock your watch first, then try again."
       && loginLink.primaryButtonTitle == "Try Again",
       "locked watch during card prep drops setup link and shows unlock-watch guidance")
-check(loginLink.handle(.start) == [.pauseSetupSampler, .prepareCardViaAgent],
-      "Try Again restarts LoginLink from failed state")
+check(loginLink.handle(.start) == [.pauseSetupSampler, .prepareCardViaAgent] && loginLink.state == .reachingWatch,
+      "Try Again restarts LoginLink from failed state, looking for the watch again")
+var unreachable = LoginLinkMachine()
+_ = unreachable.handle(.start)
+check(unreachable.handle(.cardPrepFailed(.watchUnreachable)) == [.dropAgentSetupLink]
+      && unreachable.state == .failed(.watchUnreachable),
+      "PAIR-15: not finding the watch fails from looking, without ever asking to approve")
+var linkIdle = LoginLinkMachine()
+check(linkIdle.handle(.watchReached) == [] && linkIdle.state == .idle, "PAIR-15: watchReached while idle is ignored")
 check(loginLink.handle(.cardPrepared(hashHex: "AABBCC")) == [.removeCard, .promptAdminScAuthPair(hashHex: "AABBCC")]
       && loginLink.state == .waitingForAdminPassword(hashHex: "AABBCC"),
       "prepared certificates take the card out, then open the admin sc_auth pair prompt (MAC-16, PAIR-9, PAIR-11)")
@@ -327,21 +367,21 @@ check(m5b.handle(.start(.removeWatch, noCerts)) == [.removeCard, .deleteWatchSta
       && m5b.state == .finished(.watchRemoved),
       "Remove Watch with no login key hash at all deletes local state (MAC-17)")
 var m6 = MaintenanceMachine()
-check(m6.handle(.start(.uninstall, linked)) == [.removeCard, .runScAuthUnpair(hashHex: "AABB")]
-      && m6.state == .waitingForAdmin(.uninstall) && !m6.didUninstall,
-      "Uninstall takes the card out and unpairs sc_auth before deleting anything (MAC-6, MAC-16)")
+check(m6.handle(.start(.resetApp, linked)) == [.removeCard, .runScAuthUnpair(hashHex: "AABB")]
+      && m6.state == .waitingForAdmin(.resetApp) && !m6.didReset,
+      "Reset takes the card out and unpairs sc_auth before deleting anything (MAC-6, MAC-16)")
 var m7 = MaintenanceMachine()
-check(m7.handle(.start(.uninstall, unlinked)) == [.removeCard, .deleteAllLocalState]
-      && m7.didUninstall && m7.message(for: .uninstall) == "Remove WatchUnlock from your watch too.",
-      "Uninstall with no sc_auth pairing deletes everything with no admin prompt (MAC-6)")
+check(m7.handle(.start(.resetApp, unlinked)) == [.removeCard, .deleteAllLocalState]
+      && m7.didReset && m7.message(for: .resetApp) == "WatchUnlock was reset. To uninstall it, move it to the Trash, and remove WatchUnlock from your watch.",
+      "Reset with no sc_auth pairing deletes everything with no admin prompt (MAC-6)")
 
 // The admin prompt's three answers, for each job that opens one.
-for job in [MJob.repair, .removeWatch, .uninstall] {
+for job in [MJob.repair, .removeWatch, .resetApp] {
     var ok = waiting(job)
     let expectedOK: [MaintenanceMachine.Action] =
         job == .repair ? [] : job == .removeWatch ? [.deleteWatchState] : [.deleteAllLocalState]
     let expectedOutcome: MaintenanceMachine.Outcome =
-        job == .repair ? .repaired : job == .removeWatch ? .watchRemoved : .uninstalled
+        job == .repair ? .repaired : job == .removeWatch ? .watchRemoved : .appReset
     check(ok.handle(.adminSucceeded) == expectedOK && ok.state == .finished(expectedOutcome) && !ok.isBusy,
           "\(job): admin succeeded, then local state goes (MAC-6, MAC-17)")
 
@@ -355,17 +395,17 @@ for job in [MJob.repair, .removeWatch, .uninstall] {
           "\(job): admin failed deletes nothing (MAC-6, MAC-17)")
 
     var busy = waiting(job)
-    for other in [MJob.repair, .removeWatch, .uninstall] {
+    for other in [MJob.repair, .removeWatch, .resetApp] {
         check(busy.handle(.start(other, linked)) == [] && busy.state == .waitingForAdmin(job),
               "\(job): a second \(other) while the prompt is open is ignored")
     }
     var reset = waiting(job)
-    check(reset.handle(.reset) == [] && reset.state == .idle, "\(job): reset while waiting returns to idle")
+    check(reset.handle(.clear) == [] && reset.state == .idle, "\(job): clear while waiting returns to idle")
 }
 
 check(MaintenanceMachine.Outcome.cancelled(.repair).message == "Repair cancelled. Nothing was changed."
       && MaintenanceMachine.Outcome.cancelled(.removeWatch).message == "Remove Watch cancelled. Nothing was removed."
-      && MaintenanceMachine.Outcome.cancelled(.uninstall).message == "Uninstall cancelled. Nothing was removed."
+      && MaintenanceMachine.Outcome.cancelled(.resetApp).message == "Reset cancelled. Nothing was removed."
       && MaintenanceMachine.Outcome.failed(.removeWatch, "macOS could not update the login link (error 1).").message
           == "macOS could not update the login link (error 1). Nothing was removed."
       && MaintenanceMachine.Outcome.failed(.repair, "macOS could not update the login link (error 1).").message
@@ -383,14 +423,14 @@ for event in [MaintenanceMachine.Event.adminSucceeded, .adminCancelled, .adminFa
 
 // A finished job can start again, and messages belong to their own job.
 var again = MaintenanceMachine()
-_ = again.handle(.start(.uninstall, linked))
+_ = again.handle(.start(.resetApp, linked))
 _ = again.handle(.adminCancelled)
-check(again.message(for: .uninstall) == "Uninstall cancelled. Nothing was removed."
+check(again.message(for: .resetApp) == "Reset cancelled. Nothing was removed."
       && again.message(for: .repair) == nil && again.message(for: .removeWatch) == nil,
       "an outcome's message shows only under its own job")
-check(again.handle(.start(.uninstall, linked)) == [.removeCard, .runScAuthUnpair(hashHex: "AABB")]
-      && again.state == .waitingForAdmin(.uninstall),
-      "Uninstall can be tried again after a cancel (MAC-6)")
+check(again.handle(.start(.resetApp, linked)) == [.removeCard, .runScAuthUnpair(hashHex: "AABB")]
+      && again.state == .waitingForAdmin(.resetApp),
+      "Reset can be tried again after a cancel (MAC-6)")
 
 // The pair command takes the card in only inside the admin shell, and out again
 // whatever sc_auth answers (MAC-16, UNLOCK-26).
@@ -486,6 +526,70 @@ _ = bleDenied.handle(.scanRequested(centralCreated: false, isPoweredOn: false))
 check(bleDenied.handle(.centralStateChangedUnavailable(.unauthorized)) == [.failScan(.unauthorized)]
       && bleDenied.state == .bluetoothUnavailable(.unauthorized),
       "unauthorized Bluetooth fails queued scan with .unauthorized")
+
+
+// MAC-22: one app mode, derived from the setup machine, decides every surface,
+// so the menu bar, Settings, the window on open and quitting can't disagree
+// (2026-12-02: setup showed Step 1 while the menu bar said "Watch: Ready").
+for step in SetupStepMachine.Step.allCases {
+    for paired in [false, true] {
+        let mode = AppMode(setupStep: step, isPaired: paired)
+        check(mode == ((step == .done && paired) ? .ready : .settingUp),
+              "MAC-22: step \(step) paired=\(paired) is \(mode)")
+    }
+}
+for attention in [false, true] {
+    for preferred in [false, true] {
+        let s = AppMode.settingUp.surfaces(menuBarPreferred: preferred, needsAttention: attention)
+        check(!s.menuBarItem && !s.settingsAvailable && s.windowOnOpen == .setup
+              && s.closingSetupWindowQuits && !s.opensAtLogin,
+              "MAC-22: setting up shows only setup, whatever the menu bar preference (\(preferred)) or attention (\(attention))")
+    }
+}
+let readyShown = AppMode.ready.surfaces(menuBarPreferred: true, needsAttention: false)
+check(readyShown.menuBarItem && readyShown.settingsAvailable && readyShown.windowOnOpen == .settings
+      && !readyShown.closingSetupWindowQuits && readyShown.opensAtLogin,
+      "MAC-22: ready shows the menu bar item, offers Settings, opens Settings, keeps running and opens at login")
+check(!AppMode.ready.surfaces(menuBarPreferred: false, needsAttention: false).menuBarItem,
+      "MAC-22: ready with the item hidden in Settings keeps it hidden")
+check(AppMode.ready.surfaces(menuBarPreferred: false, needsAttention: true).menuBarItem,
+      "MAC-22, MAC-7: a hidden item comes back while something needs attention")
+
+// MAC-22: the transitions in and out of ready.
+var flow = SetupStepMachine(step: .tryIt, pairCompleted: true)
+check(AppMode(setupStep: flow.step, isPaired: true) == .settingUp, "MAC-22: Try it is still setting up")
+_ = flow.handle(.unlockedByWatch)
+check(AppMode(setupStep: flow.step, isPaired: true) == .ready, "MAC-22: Try it succeeding makes the app ready")
+var skipped = SetupStepMachine(step: .tryIt, pairCompleted: true)
+_ = skipped.handle(.skipTryIt)
+check(AppMode(setupStep: skipped.step, isPaired: true) == .ready, "MAC-22: skipping Try it makes the app ready")
+var removed = SetupStepMachine(step: .done, pairCompleted: true)
+_ = removed.handle(.startOverToPair)
+check(removed.step == .pair && AppMode(setupStep: removed.step, isPaired: false) == .settingUp,
+      "MAC-22: Remove Watch goes back to setting up, at Pair")
+var wasReset = SetupStepMachine(step: .done, pairCompleted: true)
+_ = wasReset.handle(.appReset)
+check(wasReset.step == .welcome && !wasReset.pairCompleted
+      && AppMode(setupStep: wasReset.step, isPaired: false) == .settingUp,
+      "MAC-22: Reset goes back to setting up, at Welcome")
+var broken = SetupStepMachine(step: .done, pairCompleted: true)
+_ = broken.handle(.reconcile(.init(isPaired: true, certificatesSaved: true, scAuthLinked: false,
+                                    axTrusted: false, unlockedSinceTryItBegan: false)))
+check(AppMode(setupStep: broken.step, isPaired: true) == .ready,
+      "MAC-22, MAC-7: something breaking while ready stays ready (the menu bar shows the fix)")
+// MAC-22: SwiftUI reports the item leaving the menu bar when the mode hides it
+// too (2026-12-02: entering setup turned Show in menu bar off for good).
+check(AppMode.menuBarPreference(after: false, mode: .settingUp, current: true, needsAttention: false) == true,
+      "MAC-22: setup hiding the item keeps Show in menu bar on")
+check(AppMode.menuBarPreference(after: false, mode: .ready, current: true, needsAttention: false) == false,
+      "MAC-22: the person removing the item while ready turns Show in menu bar off")
+check(AppMode.menuBarPreference(after: false, mode: .ready, current: true, needsAttention: true) == true,
+      "MAC-22: an item shown only for attention going away keeps the setting")
+check(AppMode.menuBarPreference(after: true, mode: .ready, current: false, needsAttention: true) == false,
+      "MAC-22: the item appearing for attention doesn't turn the setting on")
+check(AppMode.menuBarPreference(after: true, mode: .ready, current: false, needsAttention: false) == true,
+      "MAC-22: the item put back while ready turns the setting on")
+check(MaintenanceMachine.Job.resetApp.description == "Reset", "MAC-6: the job is called Reset, not Uninstall")
 
 if failures > 0 {
     print("mac-app-state-check: FAIL (\(failures) failures)")

@@ -8,8 +8,8 @@ import Security
 /// is never stored.
 ///
 /// Stored as a generic password in the user's login keychain, created by the
-/// Agent binary (`WatchUnlockAgent --pair`), so the item's ACL trusts the
-/// Agent's stable code signature ("WatchUnlock Local Signing"). Never written to
+/// app during setup, so the item's ACL trusts the app's code signature; the
+/// agent is the same executable (MAC-21). Never written to
 /// a file, never logged. Any stored length other than 64 means "not paired":
 /// there is deliberately no migration from the v3 single key.
 ///
@@ -68,22 +68,14 @@ enum WatchSessionKey {
         return SecItemAdd(attrs as CFDictionary, nil)
     }
 
-    /// Trust both the creating app and the bundled WatchUnlockAgent so the agent
-    /// can read channel keys without a keychain ACL prompt (macOS login keychain).
+    /// Trust the creating app. The agent is the same executable run as
+    /// `WatchUnlock --agent` (MAC-21), so it reads the channel keys without a
+    /// keychain ACL prompt (macOS login keychain).
     private static func buildSharedAccess() -> SecAccess? {
         var trusted: [SecTrustedApplication] = []
         var selfApp: SecTrustedApplication?
         if SecTrustedApplicationCreateFromPath(nil, &selfApp) == errSecSuccess, let selfApp {
             trusted.append(selfApp)
-        }
-        let agentPath = Bundle.main.bundleURL
-            .appendingPathComponent("Contents/Helpers/WatchUnlockAgent.app")
-            .path
-        if FileManager.default.fileExists(atPath: agentPath) {
-            var agentApp: SecTrustedApplication?
-            if SecTrustedApplicationCreateFromPath(agentPath, &agentApp) == errSecSuccess, let agentApp {
-                trusted.append(agentApp)
-            }
         }
         guard !trusted.isEmpty else { return nil }
         var access: SecAccess?

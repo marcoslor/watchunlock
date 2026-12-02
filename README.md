@@ -19,7 +19,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 🔒 Always:
 - Lock screen only: never admin prompts, `sudo` or Keychain prompts.
 - No accounts, no phone app, no cloud.
-- Uninstall puts your login back as it was.
+- Reset puts your login back as it was; then the app can go to the Trash.
 
 Known limits:
 - After a restart, the first login still needs your password.
@@ -42,9 +42,9 @@ This is the default path when you clone the repository. It needs no Apple Develo
 macos/build.sh
 ```
 
-The script builds `WatchUnlock.app` with its card extension and background agent, and signs all three with one certificate. The app lands in `macos/build/Release/WatchUnlock.app`. Move it to `/Applications`.
+The script builds `WatchUnlock.app`, whose own program also runs as the background agent, with its card extension, and signs both with one certificate. The app lands in `macos/build/Release/WatchUnlock.app`. Move it to `/Applications`.
 
-Sign with the same self-signed certificate every time. If the signature changes, macOS forgets the Accessibility and Bluetooth access you granted, and asks again for keychain access. The script uses the certificate named **WatchUnlock Local Signing**. Without it, the script signs ad hoc and warns you.
+Sign with the same self-signed certificate every time. If the signature changes, macOS forgets the Accessibility and Bluetooth access you granted, and asks again for keychain access. The script uses the certificate named **WatchUnlock Local Signing**. Without it, the script signs ad hoc and warns you; `WATCHUNLOCK_AD_HOC=1 macos/build.sh` signs ad hoc even when you have one. An ad hoc build still works: the agent pins the card extension's code hash (UNLOCK-18).
 
 #### Create a signing certificate (once)
 
@@ -66,13 +66,13 @@ WATCHUNLOCK_SIGNING_IDENTITY="<your certificate name>" macos/build.sh
    ```sh
    cd watch-app
    export JAVA_HOME=<path to JDK 17>
-   ./gradlew assembleDebug
+   ./gradlew assembleRelease
    ```
 
 3. Find your watch's serial with `adb devices`. Install with that serial only, so the app can't land on another device:
 
    ```sh
-   adb -s <the watch's serial> install -r app/build/outputs/apk/debug/app-debug.apk
+   adb -s <the watch's serial> install -r app/build/outputs/apk/release/app-release.apk
    ```
 
 4. Open **WatchUnlock** on the watch. Allow **Nearby devices** and **Notifications** when it asks.
@@ -88,25 +88,28 @@ Open `WatchUnlock.app`. macOS warns about it the first time (see the limitations
 3. **Allow typing:** grant Accessibility. After your watch approves, WatchUnlock types a placeholder PIN on the lock screen. The PIN means nothing: the watch's signature is what unlocks the Mac.
 4. **Try it:** lock your Mac with ⌃⌘Q, then press any key.
 
-To install a published release instead of building, see [docs/INSTALL.md](docs/INSTALL.md).
+To install a published release instead of building, see [docs/INSTALL.md](docs/INSTALL.md). Releases are signed ad hoc and not notarized; `scripts/build-dmg.sh` builds one (`dist/WatchUnlock-<version>.dmg`).
 
 ## Limitations of a self-signed build
 
 - **One keychain prompt after each rebuild or update.** macOS asks once whether the background agent may use the WatchUnlock keychain item. Choose **Always Allow**. The agent asks at start, while you're at the desktop, never first at the lock screen.
-- **The agent runs as a user LaunchAgent.** macOS won't start a self-signed agent as a managed login item, so WatchUnlock installs it in `~/Library/LaunchAgents` instead (MAC-13). Uninstall removes it.
-- **Gatekeeper warns on first open.** Open **System Settings → Privacy & Security** and click **Open Anyway**.
+- **The agent runs as a user LaunchAgent.** macOS won't start a self-signed agent as a managed login item, so WatchUnlock installs it in `~/Library/LaunchAgents` instead (MAC-13). Reset removes it.
+- **Gatekeeper warns on first open.** Open **System Settings → Privacy & Security** and click **Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/WatchUnlock.app`.
+- **An ad hoc build (the published release) asks again after every update** for Bluetooth, Accessibility and the keychain item, because macOS ties them to the code hash, which changes each release ([docs/INSTALL.md](docs/INSTALL.md)).
+- **Replacing an install from before the rename** needs **Settings → Troubleshooting → Uninstall…** in the old app first (newer builds call it **Reset WatchUnlock…**).
 - A build signed with an Apple Developer ID would remove the keychain prompts.
 
 ## Uninstall
 
-In WatchUnlock, open **Settings → Troubleshooting → Uninstall…**. It removes:
+1. In WatchUnlock, open **Settings → Troubleshooting → Reset WatchUnlock…**. It removes:
+   - the `sc_auth` pairing (one admin prompt), first;
+   - then, only once that worked, the background agent, the login item, the pairing key, the watch's certificates and the settings. Setup starts over.
+2. Quit WatchUnlock and move it to the Trash.
+3. Remove WatchUnlock from your watch too, from the watch or with `adb -s <the watch's serial> uninstall io.github.marcoslor.watchunlock`.
 
-- the `sc_auth` pairing (one admin prompt), first;
-- then, only once that worked, the background agent, the login item, the pairing key and the watch's certificates.
+If you cancel the admin prompt, nothing is removed. If you stop in the middle of setup, after Link to your login, click **Remove Watch…** in the setup window first, which removes the `sc_auth` pairing.
 
-If you cancel the admin prompt, nothing is removed. Then remove WatchUnlock from your watch too, from the watch or with `adb -s <the watch's serial> uninstall io.github.marcoslor.watchunlock`.
-
-Settings is the only way to uninstall: removing the `sc_auth` pairing needs the app's admin prompt. Don't just delete `WatchUnlock.app`, or the pairing and the background agent stay behind.
+Reset is the only way to undo the login link: removing the `sc_auth` pairing needs the app's admin prompt. Don't just delete `WatchUnlock.app`, or the pairing and the background agent stay behind.
 
 ## Safety
 
@@ -144,11 +147,11 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 | Path | What |
 |---|---|
-| `macos/` | Mac app (`WatchUnlock.app` bundling `WatchUnlockToken.appex` and `WatchUnlockAgent.app`) |
+| `macos/` | Mac app (`WatchUnlock.app`, whose own executable also runs as the background agent, bundling `WatchUnlockToken.appex`) |
 | `smartcard-poc/` | Shared Mac core, agent (`LockMachine`, BLE, typing), spike app, probes and checks |
 | `watch-app/` | Wear OS app: Bluetooth server, Keystore keys, gates, pairing and Wear UI |
 | `docs/` | the contract, the specs, the install guide and the research |
-| `scripts/` | rule checker (`check-rules.sh`), Mac test runner (`test-mac.sh`), release packager |
+| `scripts/` | rule checker (`check-rules.sh`), Mac test runner (`test-mac.sh`), release packager (`build-dmg.sh`, `package-release.sh`) |
 
 ## License
 

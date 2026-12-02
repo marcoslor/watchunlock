@@ -24,7 +24,7 @@ jobs:
           cache: gradle
       - name: Build and unit tests
         working-directory: watch-app
-        run: ./gradlew -q --no-daemon :app:assembleDebug :app:testDebugUnitTest
+        run: ./gradlew -q --no-daemon :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

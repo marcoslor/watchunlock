@@ -157,8 +157,12 @@ The agent and the token extension must carry the **same signing certificate**
 (UNLOCK-18, -19). Each side hashes the leaf certificate of its own signature
 and requires `identifier "<the other's id>" and certificate leaf = H"<hash>"`
 of its peer, so only a binary signed with that certificate gets through. An
-ad-hoc signature has no certificate: an ad-hoc agent refuses every caller, and
-an ad-hoc token never connects.
+ad-hoc signature has no certificate. `macos/build.sh` (the product build)
+then pins the token's cdhash in the agent's Info.plist before signing the
+agent, and each side requires the other's exact cdhash instead (UNLOCK-18,
+-19; docs/THREAT-MODEL.md "Ad hoc builds"). This POC's `build.sh` doesn't
+pin: an ad-hoc agent built here refuses every caller, and an ad-hoc token
+never connects.
 
 - `Agent/build-agent.sh` signs `WatchUnlockAgent.app` with
   `"WatchUnlock Local Signing"` when that identity is in the keychain.

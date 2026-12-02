@@ -23,12 +23,16 @@ struct MacPairingMachine: Equatable {
         case timedOut
         case failed
         case tryAgain(bluetoothAuthorized: Bool)
+        /// PAIR-13: Remove Watch, Reset or leaving setup; any state back to idle.
+        case reset
     }
 
     private(set) var state: State = .idle
 
     mutating func handle(_ event: Event) -> State {
         switch (state, event) {
+        case (_, .reset):
+            state = .idle
         case (.idle, .start(let authorized)),
              (.bluetoothDenied, .tryAgain(let authorized)),
              (.declined, .tryAgain(let authorized)),
@@ -65,6 +69,42 @@ struct MacPairingMachine: Equatable {
         case .declined: return "Pairing was declined on your watch."
         case .timedOut: return "Nobody confirmed in time. Try again."
         case .failed: return "Could not connect to your watch. Try again."
+        }
+    }
+}
+
+/// PAIR-14: the Pair step keeps looking for the watch until it pairs or the
+/// person leaves the step; there is no deadline. Only a reply that shows the two
+/// apps can't pair (wrong protocol version, garbled frame) ends the search.
+enum PairingSearch {
+    enum Outcome: Equatable {
+        /// No watch advertising in this scan slice.
+        case notFound
+        /// Connecting or the GATT setup failed, or the link dropped.
+        case connectFailed
+        /// The watch answered PAIR_HELLO with an error string.
+        case watchRejected(String)
+        /// The reply could not be decoded.
+        case badReply
+    }
+
+    /// Each scan is short so Back or Cancel stops the search quickly.
+    static let scanSlice: TimeInterval = 10
+
+    static func keepsLooking(after outcome: Outcome) -> Bool {
+        switch outcome {
+        case .notFound, .connectFailed: return true
+        case .watchRejected(let reason): return reason == "pair:closed"
+        case .badReply: return false
+        }
+    }
+
+    /// Seconds to wait before the next try, so a watch that isn't showing
+    /// Pair a Mac yet isn't connected to over and over.
+    static func retryDelay(after outcome: Outcome) -> TimeInterval {
+        switch outcome {
+        case .notFound: return 0
+        case .connectFailed, .watchRejected, .badReply: return 3
         }
     }
 }

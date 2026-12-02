@@ -93,10 +93,11 @@ check(L.teamID(of: URL(fileURLWithPath: CommandLine.arguments[0])) == nil,
 let plistURL = L.userLaunchAgentURL()
 check(plistURL.path == realHome.appendingPathComponent("Library/LaunchAgents/io.github.marcoslor.watchunlock.agent.plist").path,
       "MAC-13: the plist is ~/Library/LaunchAgents/io.github.marcoslor.watchunlock.agent.plist")
-let exe = "/Applications/WatchUnlock.app/Contents/Helpers/WatchUnlockAgent.app/Contents/MacOS/WatchUnlockAgent"
+let exe = "/Applications/WatchUnlock.app/Contents/MacOS/WatchUnlock"
 let plist = L.userLaunchAgentPlist(agentExecutable: exe)
 check(plist["Label"] as? String == L.label, "MAC-13: plist label")
-check(plist["ProgramArguments"] as? [String] == [exe], "MAC-13: plist runs the bundled agent")
+check(plist["ProgramArguments"] as? [String] == [exe, "--agent"],
+      "MAC-13, MAC-21: plist runs the app's own executable as the agent")
 check((plist["MachServices"] as? [String: Bool])?[TokenConstants.agentMachServiceName] == true,
       "MAC-13: plist publishes the agent's Mach service")
 check(plist["RunAtLoad"] as? Bool == true && plist["KeepAlive"] as? Bool == true,
@@ -120,6 +121,21 @@ check(!L.isUserAgentRunning(launchctlPrint: printSpawn, plistPath: plistURL.path
 check(!L.isUserAgentRunning(launchctlPrint: "", plistPath: plistURL.path),
       "MAC-13: no job does not count")
 
+// MAC-13: our own user job shares the SMAppService plist's label, so SMAppService
+// reports it as enabled. Unregistering then makes smd boot out the running agent
+// (2026-12-02: Open System Settings restarted the agent and its Accessibility
+// prompt was lost). Only a job SMAppService submitted is dropped.
+check(!L.shouldDropSMAppService(registered: true, launchctlPrint: printRunning, plistPath: plistURL.path),
+      "MAC-13: our own running user job is never unregistered through SMAppService")
+check(!L.shouldDropSMAppService(registered: true, launchctlPrint: printSpawn, plistPath: plistURL.path),
+      "MAC-13: our own user job is kept even while it isn't running")
+check(L.shouldDropSMAppService(registered: true, launchctlPrint: printOther, plistPath: plistURL.path),
+      "MAC-13: a job SMAppService submitted is dropped")
+check(L.shouldDropSMAppService(registered: true, launchctlPrint: "", plistPath: plistURL.path),
+      "MAC-13: an SMAppService registration with no job loaded is dropped")
+check(!L.shouldDropSMAppService(registered: false, launchctlPrint: printOther, plistPath: plistURL.path),
+      "MAC-13: nothing to drop without an SMAppService registration")
+
 // MARK: - MAC-18: only the launchd job serves; a copy opened any other way steps aside
 
 check(L.shouldServe(environment: ["XPC_SERVICE_NAME": "io.github.marcoslor.watchunlock.agent"]),
@@ -137,5 +153,84 @@ check(!L.shouldOpenApp(environment: ["XPC_SERVICE_NAME": "com.example.old-agent-
       "MAC-18: a copy started by another launchd job (an old install's label) quits quietly, so KeepAlive can't reopen the app every 10 s")
 check(!L.shouldOpenApp(environment: ["XPC_SERVICE_NAME": "io.github.marcoslor.watchunlock.agent"]),
       "MAC-18: the real agent never opens the app")
+
+// MARK: - MAC-20: a translocated copy installs nothing; card commands leave the agent's job alone
+
+let translocated = "/private/var/folders/98/x/T/AppTranslocation/ED75D497-C02F-4740-83DD-F87F73E7261C/d/WatchUnlock.app"
+check(L.isTranslocated(bundlePath: translocated),
+      "MAC-20: a copy macOS runs from AppTranslocation counts as translocated")
+check(L.isTranslocated(bundlePath: translocated.replacingOccurrences(of: "/private/var/", with: "/var/")),
+      "MAC-20: the /var spelling of a translocated copy counts too")
+check(!L.isTranslocated(bundlePath: "/Applications/WatchUnlock.app"),
+      "MAC-20: /Applications is not translocated")
+check(!L.isTranslocated(bundlePath: "/Users/someone/Downloads/WatchUnlock.app"),
+      "MAC-20: a plain folder is not translocated")
+check(L.canonicalPath("/var/tmp") == L.canonicalPath("/private/var/tmp") && L.canonicalPath("/var/tmp") == "/private/var/tmp",
+      "MAC-20: /var and /private/var give one plist path, so the agent's job is not rewritten back and forth")
+
+let appExe = "/Applications/WatchUnlock.app/Contents/MacOS/WatchUnlock"
+check(L.refreshesAgent(arguments: [appExe]), "MAC-20: opening the app refreshes the agent's job")
+check(L.refreshesAgent(arguments: [appExe, "-psn_0_123"]), "MAC-20: a LaunchServices open refreshes the agent's job")
+check(L.refreshesAgent(arguments: [appExe, "--refresh-agent"]), "MAC-20: --refresh-agent refreshes the agent's job")
+for mode in ["--card-on", "--card-off", "--card-status", "--ensure-registered", "--self-test-ctk",
+             "--ensure-agent-approval", "--reset-local"] {
+    check(!L.refreshesAgent(arguments: [appExe, mode]),
+          "MAC-20: \(mode) leaves the agent's job alone (the agent runs card commands mid-unlock)")
+}
+
+let staleRecorded = translocated + "/Contents/MacOS/WatchUnlock"
+check(L.hostAppExecutable(ownBundleIdentifier: TokenConstants.macAppBundleID, ownExecutable: appExe,
+                          recorded: staleRecorded, isExecutable: { _ in true }) == appExe,
+      "MAC-21: the agent runs card commands with its own executable, which is the app's, not a recorded path that went stale")
+// MAC-23: the agent stays out of LaunchServices, so it can't list running
+// apps; the window process holds a lock file instead, and the agent shows the
+// unlock toast only when nobody holds it.
+let presenceURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("wu-window-\(getpid()).lock")
+try? FileManager.default.removeItem(at: presenceURL)
+check(!WindowProcessPresence.isRunning(lockURL: presenceURL),
+      "MAC-23: no window process when the lock file doesn't exist")
+let held = WindowProcessPresence.claim(lockURL: presenceURL)
+check(held != nil, "MAC-23: the window process claims the lock")
+check(WindowProcessPresence.isRunning(lockURL: presenceURL),
+      "MAC-23: the agent sees the window process while it holds the lock")
+check(WindowProcessPresence.claim(lockURL: presenceURL) == nil,
+      "MAC-23: a second window process doesn't take the lock from the first")
+if let held { close(held) }
+check(!WindowProcessPresence.isRunning(lockURL: presenceURL),
+      "MAC-23: the lock is free again once the window process is gone (its descriptor closed)")
+try? FileManager.default.removeItem(at: presenceURL)
+
+check(L.hostAppExecutable(ownBundleIdentifier: "io.github.marcoslor.watchunlock.agent", ownExecutable: "/tmp/build/WatchUnlockAgent",
+                          recorded: appExe, isExecutable: { $0 == appExe }) == appExe,
+      "MAC-20: a standalone dev agent falls back to the recorded app path")
+check(L.hostAppExecutable(ownBundleIdentifier: "io.github.marcoslor.watchunlock.agent", ownExecutable: "/tmp/build/WatchUnlockAgent",
+                          recorded: staleRecorded, isExecutable: { _ in true }) == nil,
+      "MAC-20: a recorded translocated path is never used")
+check(L.hostAppExecutable(ownBundleIdentifier: "io.github.marcoslor.watchunlock.agent", ownExecutable: "/tmp/build/WatchUnlockAgent",
+                          recorded: nil, isExecutable: { _ in false }) == nil,
+      "MAC-20: no runnable app gives nil (card:no-app-path)")
+check(!L.refreshesAgent(arguments: [appExe, "--agent"]),
+      "MAC-21: the agent (the app's executable with --agent) never refreshes its own job")
+
+// MAC-12: an update replaces the agent's executable under the running agent. The
+// old process can no longer be validated (the token refuses it, XPC 4102, and
+// Accessibility can't be granted to it), so the agent quits and launchd starts
+// the new binary (2026-12-02).
+let exeFile = tmp.appendingPathComponent("agent-exe")
+try? Data("v1".utf8).write(to: exeFile)
+let started = L.executableIdentity(atPath: exeFile.path)
+check(started != nil, "MAC-12: the agent reads its executable's identity at start")
+check(!L.agentBinaryReplaced(startedWith: started, now: L.executableIdentity(atPath: exeFile.path)),
+      "MAC-12: an untouched executable keeps the agent running")
+let staged = tmp.appendingPathComponent("agent-exe.new")
+try? Data("v1".utf8).write(to: staged)
+_ = rename(staged.path, exeFile.path)
+check(L.agentBinaryReplaced(startedWith: started, now: L.executableIdentity(atPath: exeFile.path)),
+      "MAC-12: an executable replaced by an update (same bytes, new file) makes the agent quit")
+try? FileManager.default.removeItem(at: exeFile)
+check(L.agentBinaryReplaced(startedWith: started, now: L.executableIdentity(atPath: exeFile.path)),
+      "MAC-12: a removed executable makes the agent quit")
+check(!L.agentBinaryReplaced(startedWith: nil, now: nil),
+      "MAC-12: an agent that couldn't read its identity at start keeps running")
 
 print("StorageCheck: PASS (" + String(passed) + " checks)")

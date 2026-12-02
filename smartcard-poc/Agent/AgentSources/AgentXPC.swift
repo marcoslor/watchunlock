@@ -11,13 +11,19 @@ final class AgentXPC: NSObject, NSXPCListenerDelegate, SmartCardAgentProtocol {
 
     private let log = Logger(subsystem: "io.github.marcoslor.watchunlock.agent", category: "xpc")
 
-    /// Our own leaf certificate, computed once (UNLOCK-18). Without it there is
-    /// no requirement to set and no connection may be accepted.
-    private let ownLeafSHA1: Data?
+    /// The requirement every caller must meet, computed once (UNLOCK-18): the
+    /// token with our leaf certificate, or, ad hoc, the token whose cdhash our
+    /// own signature seals in Info.plist. Nil: no connection may be accepted.
+    private let tokenRequirement: String?
 
     override init() {
-        self.ownLeafSHA1 = XPCPeerPolicy.ownLeafCertificateSHA1()
+        let leaf = XPCPeerPolicy.ownLeafCertificateSHA1()
+        self.tokenRequirement = XPCPeerPolicy.tokenRequirement(
+            ownLeafCertificateSHA1: leaf,
+            pinnedTokenHash: XPCPeerPolicy.ownPinnedTokenHash())
         super.init()
+        let policyState = tokenRequirement == nil ? "none" : (leaf != nil ? "certificate" : "pinned")
+        log.info("xpc:policy mode=\(policyState, privacy: .public)")
     }
 
     /// One persistent, authenticated watch link so the BLE connection stays
@@ -91,10 +97,8 @@ final class AgentXPC: NSObject, NSXPCListenerDelegate, SmartCardAgentProtocol {
     // MARK: - NSXPCListenerDelegate
 
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection newConnection: NSXPCConnection) -> Bool {
-        guard let ownLeafSHA1,
-              let requirement = XPCPeerPolicy.requirement(peerIdentifier: XPCPeerIdentifier.token,
-                                                          leafCertificateSHA1: ownLeafSHA1) else {
-            // An ad hoc signature has no certificate: refuse every caller.
+        guard let requirement = tokenRequirement else {
+            // No certificate and no valid pinned token hash: refuse every caller.
             log.error("xpc:refused reason=agent-unsigned")
             return false
         }

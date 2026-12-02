@@ -16,7 +16,10 @@ struct SetupFlowState: Equatable {
     var loginLinkButtonTitle: String = "Link to Login"
     var agentRequiresApproval: Bool = false
     var tryItHint: String?
-    var showInMenuBar: Bool = false
+    /// MAC-6, MAC-22: after Reset, Welcome says how to finish uninstalling.
+    var resetNotice: String?
+    /// MAC-20: macOS runs this copy from AppTranslocation; setup can't work here.
+    var translocated: Bool = false
 }
 
 /// What the setup window's buttons do. Each defaults to nothing.
@@ -32,8 +35,8 @@ struct SetupFlowActions {
     var openAccessibility: () -> Void = {}
     var tryItAppeared: () -> Void = {}
     var skipTryIt: () -> Void = {}
-    var setShowInMenuBar: (Bool) -> Void = { _ in }
     var finish: () -> Void = {}
+    var quit: () -> Void = {}
 }
 
 /// The setup window, one step at a time like Apple's setup assistants
@@ -58,11 +61,16 @@ struct SetupFlowView: View {
             SetupStepIndicator(step: step)
                 .padding(.top, WUDesign.Spacing.lg)
                 .padding(.bottom, WUDesign.Spacing.sm)
+                .opacity(state.translocated ? 0 : 1)
             ScrollView {
                 VStack(spacing: WUDesign.Spacing.xl) {
-                    header
-                    stepContent
-                        .frame(maxWidth: 500)
+                    if state.translocated {
+                        translocatedContent
+                    } else {
+                        header
+                        stepContent
+                            .frame(maxWidth: 500)
+                    }
                 }
                 .padding(.horizontal, WUDesign.Spacing.xxl)
                 .padding(.top, WUDesign.Spacing.lg)
@@ -78,6 +86,38 @@ struct SetupFlowView: View {
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: step)
         .frame(width: Self.windowSize.width, height: Self.windowSize.height)
+    }
+
+    // MARK: - MAC-20: running from a temporary copy
+
+    static let translocatedHeading = "Move WatchUnlock to Applications"
+    static let translocatedSummary = "macOS is running WatchUnlock from a temporary copy, so it can't add your watch to your login from here."
+
+    private var translocatedContent: some View {
+        VStack(spacing: WUDesign.Spacing.xl) {
+            VStack(spacing: WUDesign.Spacing.md) {
+                hero("folder.fill.badge.plus", tint: .accentColor)
+                    .frame(height: 64)
+                    .accessibilityHidden(true)
+                Text(Self.translocatedHeading)
+                    .font(.title.bold())
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                Text(Self.translocatedSummary)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 460)
+            }
+            SetupSection {
+                SetupRow(symbol: "1.circle.fill", title: "Quit WatchUnlock.")
+                SetupRow(symbol: "2.circle.fill", title: "In Finder, drag WatchUnlock into the Applications folder.",
+                         detail: "If it's already there, drag it to the Desktop and back.")
+                SetupRow(symbol: "3.circle.fill", title: "Open WatchUnlock from Applications.")
+            }
+            .frame(maxWidth: 500)
+        }
     }
 
     // MARK: - Header: symbol, title, one line
@@ -172,11 +212,16 @@ struct SetupFlowView: View {
     }
 
     private var welcomeContent: some View {
-        SetupSection {
-            SetupRow(symbol: "person.2.fill",
-                     title: "Anyone who touches your Mac while you're nearby, wearing your unlocked watch, can unlock it.")
-            SetupRow(symbol: "arrow.clockwise",
-                     title: "After a restart, use your password once.")
+        VStack(spacing: WUDesign.Spacing.md) {
+            if let notice = state.resetNotice {
+                SetupNotice(text: notice, isProblem: false)
+            }
+            SetupSection {
+                SetupRow(symbol: "person.2.fill",
+                         title: "Anyone who touches your Mac while you're nearby, wearing your unlocked watch, can unlock it.")
+                SetupRow(symbol: "arrow.clockwise",
+                         title: "After a restart, use your password once.")
+            }
         }
     }
 
@@ -276,7 +321,7 @@ struct SetupFlowView: View {
                          detail: "It approves this step once.")
                 SetupRow(symbol: "key.fill",
                          title: "The private keys stay on your watch",
-                         detail: "Linking adds one smart-card entry to your login. Uninstall removes it.")
+                         detail: "Linking adds one smart-card entry to your login. Reset WatchUnlock removes it.")
                 if let progress = state.loginLinkProgress {
                     SetupProgressRow(title: progress)
                 }
@@ -290,9 +335,12 @@ struct SetupFlowView: View {
     private var typingContent: some View {
         VStack(spacing: WUDesign.Spacing.md) {
             SetupSection {
-                SetupRow(symbol: "switch.2",
-                         title: "Turn on WatchUnlockAgent in Accessibility",
-                         detail: "Click Open System Settings and turn on WatchUnlockAgent. This step continues by itself.")
+                SetupRow(symbol: "1.circle.fill",
+                         title: "Click Open System Settings.",
+                         detail: "WatchUnlock adds itself to the Accessibility list for you.")
+                SetupRow(symbol: "2.circle.fill",
+                         title: "Turn on WatchUnlock.",
+                         detail: "It needs this to type on the lock screen. This step continues by itself. If WatchUnlock is already on and nothing happens, select it, click −, then click Open System Settings again.")
                 if !state.agentRequiresApproval {
                     SetupProgressRow(title: "Waiting for Accessibility access…")
                 }
@@ -318,19 +366,12 @@ struct SetupFlowView: View {
         .onAppear { actions.tryItAppeared() }
     }
 
+    /// MAC-22: the menu bar item appears as this step does.
     private var doneContent: some View {
         SetupSection {
-            Toggle(isOn: Binding(get: { state.showInMenuBar }, set: { actions.setShowInMenuBar($0) })) {
-                VStack(alignment: .leading, spacing: WUDesign.Spacing.xs / 2) {
-                    Text("Show in menu bar")
-                    Text("WatchUnlock stays out of the way until something needs attention. You can always open it from Spotlight or Applications.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .toggleStyle(.switch)
-            .padding(.vertical, WUDesign.Spacing.xs)
+            SetupRow(symbol: "menubar.arrow.up.rectangle",
+                     title: "WatchUnlock is in the menu bar.",
+                     detail: "Use it to turn unlocking off for a while, or to open Settings. You can hide it in Settings.")
         }
     }
 
@@ -339,7 +380,9 @@ struct SetupFlowView: View {
     private var footer: some View {
         GlassEffectContainer(spacing: WUDesign.Spacing.md) {
             HStack(spacing: WUDesign.Spacing.md) {
-                if state.canGoBack {
+                if state.translocated {
+                    EmptyView()
+                } else if state.canGoBack {
                     Button("Back", action: actions.back)
                         .wuSecondaryButton()
                 } else if state.canRemoveWatch {
@@ -355,6 +398,15 @@ struct SetupFlowView: View {
 
     @ViewBuilder
     private var trailingButtons: some View {
+        if state.translocated {
+            primary("Quit WatchUnlock", action: actions.quit)
+        } else {
+            stepTrailingButtons
+        }
+    }
+
+    @ViewBuilder
+    private var stepTrailingButtons: some View {
         switch step {
         case .welcome:
             primary("Continue", action: actions.advance)
@@ -533,14 +585,16 @@ struct SetupProgressRow: View {
 /// A problem on this step, in orange, under its section.
 struct SetupNotice: View {
     let text: String
+    /// A problem (orange triangle) or plain information (blue i).
+    var isProblem: Bool = true
 
     var body: some View {
         Label {
             Text(text)
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
+            Image(systemName: isProblem ? "exclamationmark.triangle.fill" : "info.circle.fill")
+                .foregroundStyle(isProblem ? Color.orange : Color.accentColor)
         }
         .font(.callout)
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -60,6 +60,10 @@ enum TokenConstants {
     /// File in the shared storage directory that selects the Agent's backend:
     /// "watch" (forward to the watch) or "local" (software keys on the Mac).
     static let agentModeFileName = "agent-mode.txt"
+    /// PAIR-15: the agent writes "reached" here once it is connected to the
+    /// watch and has sent the approval request, so setup only then asks the
+    /// person to approve on their watch.
+    static let cardPrepPhaseFileName = "card-prep-phase.txt"
 
     /// Bundle identifier of the v0 WatchUnlock Mac app and its bundled SMAppService agent plist.
     static let macAppBundleID = "io.github.marcoslor.watchunlock"

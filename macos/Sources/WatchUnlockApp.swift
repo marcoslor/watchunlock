@@ -2,8 +2,7 @@ import SwiftUI
 import AppKit
 import ServiceManagement
 
-/// WatchUnlock.app entry point (MAC-1, MAC-4, MAC-8, CONV-MAC-01..05).
-@main
+/// WatchUnlock.app (MAC-1, MAC-4, MAC-8, CONV-MAC-01..05); `AppEntry` starts it.
 struct WatchUnlockApp: App {
     @NSApplicationDelegateAdaptor(WatchUnlockAppDelegate.self) private var delegate
     private var model: WatchUnlockModel
@@ -13,7 +12,12 @@ struct WatchUnlockApp: App {
         // MAC-12/13: make sure launchd can start the installed agent after an
         // update. `--refresh-agent` forces it (after an install over SSH) and exits.
         let forceRefresh = args.contains("--refresh-agent")
-        Self.refreshAgentRegistrationIfUpdated(force: forceRefresh)
+        // MAC-20: card commands run by the agent mid-unlock never restart its job,
+        // and a translocated copy never installs one (its path disappears).
+        if AgentLaunchPolicy.refreshesAgent(arguments: args),
+           !AgentLaunchPolicy.isTranslocated(bundlePath: Bundle.main.bundlePath) {
+            Self.refreshAgentRegistrationIfUpdated(force: forceRefresh)
+        }
         if forceRefresh { exit(0) }
         // The transient card (UNLOCK-26): the agent runs --card-on right before
         // typing for an approved attempt and --card-off when the attempt ends.
@@ -75,7 +79,7 @@ struct WatchUnlockApp: App {
             if force || registered || installed { SystemBridge.installUserLaunchAgent() }
             return
         }
-        let agent = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/WatchUnlockAgent.app")
+        let agent = Bundle.main.bundleURL // MAC-21: the agent is this app's executable
         guard let dir = try? KeyStore.storageDirectory() else { return }
         let current = AgentRegistrationRecord.codeHash(of: agent)
         let recorded = AgentRegistrationRecord.recorded(in: dir)
@@ -89,7 +93,9 @@ struct WatchUnlockApp: App {
     var body: some Scene {
         MenuBarExtra(isInserted: Binding(
             get: { model.menuBarVisible },
-            set: { model.showInMenuBar = $0 },
+            // MAC-22: only a person removing the item while ready is a choice; the
+            // item going away because setup started must not turn the setting off.
+            set: { model.menuBarItemInsertionChanged($0) },
         )) {
             Text(model.menuBarStatusLine)
             Toggle("Unlock with Watch", isOn: Binding(
@@ -133,10 +139,13 @@ struct WatchUnlockApp: App {
         }
         .commands {
             CommandGroup(replacing: .appSettings) {
-                Button("Settings…") {
-                    delegate.openAppropriateWindow()
+                // MAC-22: no Settings while setting up; setup is the only window.
+                if model.surfaces.settingsAvailable {
+                    Button("Settings…") {
+                        delegate.openAppropriateWindow()
+                    }
+                    .keyboardShortcut(",", modifiers: .command)
                 }
-                .keyboardShortcut(",", modifiers: .command)
             }
             CommandGroup(after: .saveItem) {
                 Button("Close") {
@@ -160,6 +169,7 @@ final class WatchUnlockAppDelegate: NSObject, NSApplicationDelegate, NSWindowDel
     private var setupWindow: NSWindow?
     private var settingsWindow: NSWindow?
     private var didInitialOpen = false
+    private var windowPresenceLock: Int32?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         ProcessInfo.processInfo.disableAutomaticTermination("WatchUnlock background menu bar and toast host")
@@ -168,6 +178,15 @@ final class WatchUnlockAppDelegate: NSObject, NSApplicationDelegate, NSWindowDel
     func applicationDidFinishLaunching(_ notification: Notification) {
         // LSUIElement app: never quit when windows close (CONV-MAC-05).
         didInitialOpen = true
+        // MAC-22: Remove Watch and Reset go back to setting up; setup replaces Settings.
+        WatchUnlockModel.shared.onModeChange = { [weak self] mode in
+            self?.modeChanged(to: mode)
+        }
+        // MAC-23: tell the agent a window process runs, so it leaves the unlock
+        // toast to this process. Held until this process ends.
+        if let url = try? WindowProcessPresence.lockURL() {
+            windowPresenceLock = WindowProcessPresence.claim(lockURL: url)
+        }
         openAppropriateWindow()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in // gcd: ensure activation after SwiftUI scene bootstrap
             guard let self else { return }
@@ -180,6 +199,16 @@ final class WatchUnlockAppDelegate: NSObject, NSApplicationDelegate, NSWindowDel
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         openAppropriateWindow()
         return true
+    }
+
+    private func modeChanged(to mode: AppMode) {
+        switch mode {
+        case .settingUp:
+            settingsWindow?.close()
+            showSetupWindow(model: WatchUnlockModel.shared)
+        case .ready:
+            break // the menu bar item appears by itself; You're set stays until Done
+        }
     }
 
     func openAppropriateWindow() {
@@ -253,6 +282,12 @@ final class WatchUnlockAppDelegate: NSObject, NSApplicationDelegate, NSWindowDel
             let model = WatchUnlockModel.shared
             model.pairingController.cancelPairing()
             model.pairingController.sendCalibration(.windowClosed)
+            // MAC-22: while setting up, the setup window is all there is of the
+            // app, so closing it quits; opening WatchUnlock again resumes setup.
+            if model.surfaces.closingSetupWindowQuits {
+                DispatchQueue.main.async { NSApp.terminate(nil) } // gcd: after the window finishes closing
+                return
+            }
         }
         let anyVisible = (setupWindow?.isVisible == true && closed !== setupWindow) ||
             (settingsWindow?.isVisible == true && closed !== settingsWindow)

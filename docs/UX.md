@@ -122,15 +122,17 @@ Range is measured during steps 3 to 6 (§3).
 | Needs attention | only while something in MAC-7 is true: one row per problem, each with its fix button |
 | Watch | Name · Range (Close · Room · Wide), with the range's description below |
 | (no header) | Show a message after unlocking · Show in menu bar, with the note above while it's off |
-| Troubleshooting | Repair… · Remove Watch… · Uninstall… |
+| Troubleshooting | Repair… · Remove Watch… · Reset WatchUnlock… |
 
-There's no Open at login switch: while a watch is paired, the app always opens at login, because the menu bar item can only show up for Needs attention if the app is running (MAC-15).
+There's no Open at login switch: once set up, the app always opens at login, because the menu bar item can only show up for Needs attention if the app is running (MAC-15).
+
+**Two modes (MAC-22).** While setting up, the setup window is the whole app: no menu bar item, no Settings, and closing the window quits (opening WatchUnlock again resumes the step). From You're set on, the app is ready: the menu bar item appears (it can be hidden in Settings and comes back when something needs attention), opening the app shows Settings, and closing windows keeps it running. Remove Watch goes back to setting up at Pair; Reset at Welcome.
 
 **Troubleshooting:** each action takes the card out first, so its admin prompt takes the password (MAC-16).
 
 - **Repair…** puts back a missing `sc_auth` pairing (one admin prompt) and leaves the card out. If the watch's certificates are gone, it says to pair again.
 - **Remove Watch…** removes the `sc_auth` pairing first (one admin prompt). Only then does it turn typing off and delete the session key and the certificates (MAC-17).
-- **Uninstall…** removes the `sc_auth` pairing first (one admin prompt). Only then does it remove the agent, the login item, the session key and the rest. Then it says "Remove WatchUnlock from your watch too." (MAC-6)
+- **Reset WatchUnlock…** removes the `sc_auth` pairing first (one admin prompt). Only then does it remove the agent, the login item, the session key, the settings and the rest, and setup starts over at Welcome: "WatchUnlock was reset. To uninstall it, move it to the Trash, and remove WatchUnlock from your watch." (MAC-6, MAC-22)
 
 If you cancel the admin prompt, or it fails, nothing else changes, and Settings says so: "Remove Watch cancelled. Nothing was removed."
 

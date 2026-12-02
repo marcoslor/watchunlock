@@ -12,6 +12,9 @@ struct Scene {
 
 let scenes: [Scene] = [
     Scene(name: "1-welcome", state: .init(step: .welcome)),
+    Scene(name: "1b-welcome-after-reset", state: .init(
+        step: .welcome,
+        resetNotice: "WatchUnlock was reset. To uninstall it, move it to the Trash, and remove WatchUnlock from your watch.")),
     Scene(name: "2-watch-app", state: .init(step: .watchApp, canGoBack: true)),
     Scene(name: "3a-pair-looking", state: .init(step: .pair, canGoBack: true, pairing: .lookingForWatch)),
     Scene(name: "3b-pair-code", state: .init(step: .pair, canGoBack: true,
@@ -20,9 +23,12 @@ let scenes: [Scene] = [
     Scene(name: "3d-pair-bluetooth-denied", state: .init(step: .pair, canGoBack: true, pairing: .bluetoothDenied)),
     Scene(name: "3e-pair-declined", state: .init(step: .pair, canGoBack: true, pairing: .declined)),
     Scene(name: "4a-login-link", state: .init(step: .loginLink, canRemoveWatch: true)),
-    Scene(name: "4b-login-link-waiting", state: .init(step: .loginLink, canRemoveWatch: true,
-                                                      loginLinkProgress: "Waiting for you to approve on your watch…",
+    Scene(name: "4b-login-link-looking", state: .init(step: .loginLink, canRemoveWatch: true,
+                                                      loginLinkProgress: "Looking for your watch… Keep WatchUnlock open on it, near your Mac.",
                                                       loginLinkBusy: true)),
+    Scene(name: "4b2-login-link-approve", state: .init(step: .loginLink, canRemoveWatch: true,
+                                                       loginLinkProgress: "Approve on your watch.",
+                                                       loginLinkBusy: true)),
     Scene(name: "4c-login-link-cancelled", state: .init(step: .loginLink, canRemoveWatch: true,
                                                         loginLinkError: "WatchUnlock can't unlock your Mac without this step.",
                                                         loginLinkButtonTitle: "Try Again")),
@@ -32,6 +38,7 @@ let scenes: [Scene] = [
     Scene(name: "6b-try-it-hint", state: .init(step: .tryIt, canRemoveWatch: true,
                                                tryItHint: "Last try was skipped because your watch was locked. Unlock your watch and try again.")),
     Scene(name: "7-done", state: .init(step: .done)),
+    Scene(name: "0-translocated", state: .init(step: .welcome, translocated: true)),
 ]
 
 @MainActor
