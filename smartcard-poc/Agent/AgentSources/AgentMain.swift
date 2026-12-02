@@ -114,10 +114,11 @@ enum AgentMain {
         // never races the real agent for the watch, the card or the keyboard.
         guard AgentLaunchPolicy.shouldServe(environment: ProcessInfo.processInfo.environment) else {
             print("WatchUnlockAgent runs only as its LaunchAgent; opening WatchUnlock instead.")
-            // …/WatchUnlock.app/Contents/Helpers/WatchUnlockAgent.app → …/WatchUnlock.app
-            let hostApp = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            // The app's own executable (MAC-21) opens its own bundle; the standalone
+            // dev agent has none to open.
+            let hostApp = Bundle.main.bundleURL
             // `open` rather than NSWorkspace: NSWorkspace.open blocked here and the copy never quit.
-            if hostApp.pathExtension == "app", AgentLaunchPolicy.shouldOpenApp(environment: ProcessInfo.processInfo.environment) {
+            if Bundle.main.bundleIdentifier == TokenConstants.macAppBundleID, AgentLaunchPolicy.shouldOpenApp(environment: ProcessInfo.processInfo.environment) {
                 let opener = Process()
                 opener.executableURL = URL(fileURLWithPath: "/usr/bin/open")
                 opener.arguments = [hostApp.path]
@@ -155,8 +156,14 @@ enum AgentMain {
         RunLoop.main.add(replacedCheck, forMode: .common)
 
         print("WatchUnlockAgent listening pid=\(getpid())") // log-ok: process id only
-        // A run loop (not dispatchMain) so distributed notifications and timers fire.
-        RunLoop.main.run()
-        fatalError("RunLoop.main.run() returned") // unrecoverable: RunLoop.main.run() never returns; reaching here means the run loop is gone
+        // MAC-21: an NSApplication event loop (not a bare run loop) so the "open"
+        // LaunchServices sends to the app's registered bundle is answered; it
+        // also drives the main run loop for distributed notifications and timers.
+        let app = NSApplication.shared
+        let appDelegate = AgentAppDelegate()
+        app.delegate = appDelegate
+        app.setActivationPolicy(.accessory)
+        withExtendedLifetime(appDelegate) { app.run() }
+        exit(0)
     }
 }

@@ -172,6 +172,13 @@ final class WatchUnlockAppDelegate: NSObject, NSApplicationDelegate, NSWindowDel
     func applicationDidFinishLaunching(_ notification: Notification) {
         // LSUIElement app: never quit when windows close (CONV-MAC-05).
         didInitialOpen = true
+        // MAC-21: LaunchServices may hand "open WatchUnlock" to the agent, which
+        // shares this bundle; the agent then asks this process to show its window.
+        DistributedNotificationCenter.default().addObserver(
+            forName: TokenConstants.showWindowNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.openAppropriateWindow() }
+        }
         openAppropriateWindow()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in // gcd: ensure activation after SwiftUI scene bootstrap
             guard let self else { return }

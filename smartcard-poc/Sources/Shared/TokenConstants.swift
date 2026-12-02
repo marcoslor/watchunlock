@@ -98,4 +98,6 @@ enum TokenConstants {
     static let unlockedByWatchNotification = Notification.Name("io.github.marcoslor.watchunlock.unlockedByWatch")
     static let agentStateChangedNotification = Notification.Name("io.github.marcoslor.watchunlock.agentStateChanged")
     static let agentCommandNotification = Notification.Name("io.github.marcoslor.watchunlock.agentCommand")
+    /// Agent → window process: show Setup or Settings and come to the front (MAC-21).
+    static let showWindowNotification = Notification.Name("io.github.marcoslor.watchunlock.showWindow")
 }

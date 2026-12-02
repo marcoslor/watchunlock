@@ -54,6 +54,7 @@ swiftc -O \
   AgentSources/LatencyMeasure.swift \
   AgentSources/RssiCalibration.swift \
   AgentSources/RegistrationRepair.swift \
+  AgentSources/AgentAppDelegate.swift \
   AgentSources/AgentMain.swift \
   AgentSources/main.swift \
   -o "$APP/Contents/MacOS/WatchUnlockAgent"

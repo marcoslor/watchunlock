@@ -297,6 +297,26 @@ enum AgentLaunchPolicy {
         environment["XPC_SERVICE_NAME"]?.hasPrefix("application.") == true
     }
 
+    /// MAC-21: what the agent does when LaunchServices hands it "open WatchUnlock".
+    enum ReopenAction: Equatable {
+        /// Ask the running window process to show its window.
+        case showWindow(pid: pid_t)
+        /// No window process runs: start one.
+        case launchWindowProcess
+    }
+
+    /// MAC-21: the agent shares the app's bundle, so once LaunchServices has
+    /// registered it, opening WatchUnlock reaches the agent instead of starting
+    /// the app. The window process is another instance of the bundle that has
+    /// finished launching (an `NSApplication`); card commands and the agent
+    /// itself never finish launching, so they don't count.
+    static func reopenAction(ownPID: pid_t, instances: [(pid: pid_t, finishedLaunching: Bool)]) -> ReopenAction {
+        if let window = instances.first(where: { $0.pid != ownPID && $0.finishedLaunching }) {
+            return .showWindow(pid: window.pid)
+        }
+        return .launchWindowProcess
+    }
+
     /// MAC-20: macOS runs a quarantined app that wasn't moved by Finder from a
     /// random read-only copy under AppTranslocation. Its token extension can't
     /// reach ctkd there, so `sc_auth pair` finds no card, and every path the app
@@ -359,7 +379,7 @@ enum AgentLaunchPolicy {
     static let commandLineModes: Set<String> = [
         "--card-on", "--card-off", "--card-status", "--ensure-registered",
         "--self-test-ctk", "--ensure-agent-approval", "--reset-local",
-        "--agent", "--toast",
+        "--agent",
     ]
 
     /// MAC-20: only opening the app, or `--refresh-agent`, refreshes the agent's job.

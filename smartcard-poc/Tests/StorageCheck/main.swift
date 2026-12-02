@@ -182,6 +182,21 @@ let staleRecorded = translocated + "/Contents/MacOS/WatchUnlock"
 check(L.hostAppExecutable(ownBundleIdentifier: TokenConstants.macAppBundleID, ownExecutable: appExe,
                           recorded: staleRecorded, isExecutable: { _ in true }) == appExe,
       "MAC-21: the agent runs card commands with its own executable, which is the app's, not a recorded path that went stale")
+// MAC-21: the agent is the app's executable, so LaunchServices sends "open
+// WatchUnlock" to the agent once it's registered (2026-12-02: `open` failed
+// with -600 and no window appeared). The agent starts the window process, or
+// shows the running one; a card command (never finishes launching) isn't it.
+check(L.reopenAction(ownPID: 100, instances: [(pid: 100, finishedLaunching: false)]) == .launchWindowProcess,
+      "MAC-21: opening WatchUnlock with only the agent running starts the window process")
+check(L.reopenAction(ownPID: 100, instances: [(pid: 100, finishedLaunching: false), (pid: 200, finishedLaunching: true)])
+      == .showWindow(pid: 200),
+      "MAC-21: opening WatchUnlock while the window process runs shows its window")
+check(L.reopenAction(ownPID: 100, instances: [(pid: 100, finishedLaunching: true), (pid: 300, finishedLaunching: false)])
+      == .launchWindowProcess,
+      "MAC-21: a card command of the same app isn't taken for the window process")
+check(L.reopenAction(ownPID: 100, instances: []) == .launchWindowProcess,
+      "MAC-21: no registered instance at all still starts the window process")
+
 check(L.hostAppExecutable(ownBundleIdentifier: "io.github.marcoslor.watchunlock.agent", ownExecutable: "/tmp/build/WatchUnlockAgent",
                           recorded: appExe, isExecutable: { $0 == appExe }) == appExe,
       "MAC-20: a standalone dev agent falls back to the recorded app path")
@@ -193,8 +208,6 @@ check(L.hostAppExecutable(ownBundleIdentifier: "io.github.marcoslor.watchunlock.
       "MAC-20: no runnable app gives nil (card:no-app-path)")
 check(!L.refreshesAgent(arguments: [appExe, "--agent"]),
       "MAC-21: the agent (the app's executable with --agent) never refreshes its own job")
-check(!L.refreshesAgent(arguments: [appExe, "--toast"]),
-      "MAC-21: the toast helper never refreshes the agent's job")
 
 // MAC-12: an update replaces the agent's executable under the running agent. The
 // old process can no longer be validated (the token refuses it, XPC 4102, and

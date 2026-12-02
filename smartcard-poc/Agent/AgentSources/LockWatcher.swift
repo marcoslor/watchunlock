@@ -333,22 +333,16 @@ final class LockWatcher: @unchecked Sendable {
                 DistributedNotificationCenter.default().postNotificationName(TokenConstants.agentStateChangedNotification, object: nil, userInfo: nil, deliverImmediately: true)
                 if let cb = onUnlockedByWatch {
                     cb()
-                } else if NSRunningApplication.runningApplications(withBundleIdentifier: TokenConstants.macAppBundleID)
-                            .allSatisfy({ $0.processIdentifier == getpid() }) {
+                } else if AgentLaunchPolicy.reopenAction(
+                            ownPID: getpid(),
+                            instances: NSRunningApplication.runningApplications(withBundleIdentifier: TokenConstants.macAppBundleID)
+                                .map { (pid: $0.processIdentifier, finishedLaunching: $0.isFinishedLaunching) })
+                            == .launchWindowProcess {
+                    // The window process shows the toast itself when it runs
+                    // (unlockedByWatch); otherwise the agent does (UNLOCK-9, MAC-21).
                     let watch = WatchName.load() ?? "Watch"
-                    if Bundle.main.bundleIdentifier == TokenConstants.macAppBundleID, let exe = Bundle.main.executablePath {
-                        // MAC-21: the agent is the app's executable and never opens a
-                        // window, or it would register as the running WatchUnlock and
-                        // opening the app would show nothing. A short-lived
-                        // `WatchUnlock --toast` shows the toast instead (UNLOCK-9).
-                        let p = Process()
-                        p.executableURL = URL(fileURLWithPath: exe)
-                        p.arguments = ["--toast"]
-                        try? p.run()
-                    } else {
-                        Task { @MainActor in
-                            UnlockToastController.shared.show(watchName: watch)
-                        }
+                    Task { @MainActor in
+                        UnlockToastController.shared.show(watchName: watch)
                     }
                 }
             case .drop:
