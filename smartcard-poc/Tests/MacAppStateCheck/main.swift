@@ -283,15 +283,32 @@ check(cal.handle(.reset) == [] && cal.state == .idle,
 
 var loginLink = LoginLinkMachine()
 check(loginLink.handle(.start) == [.pauseSetupSampler, .prepareCardViaAgent]
-      && loginLink.isBusy && loginLink.state == .approvingOnWatch,
+      && loginLink.isBusy && loginLink.state == .reachingWatch,
       "LoginLink start pauses setup sampler and prepares card via Agent (PAIR-9)")
+// PAIR-15: "approve on your watch" only once the request reached the watch
+// (2026-12-02: the Mac never found the watch, and the window said it was
+// waiting for an approval the watch never showed).
+check(loginLink.progressMessage == "Looking for your watch… Keep WatchUnlock open on it, near your Mac.",
+      "PAIR-15: before the agent reaches the watch, setup says it is looking for it")
+check(loginLink.handle(.watchReached) == [] && loginLink.state == .approvingOnWatch && loginLink.isBusy
+      && loginLink.progressMessage == "Approve on your watch.",
+      "PAIR-15: once the agent reached the watch, setup asks to approve on it")
+check(loginLink.handle(.watchReached) == [] && loginLink.state == .approvingOnWatch,
+      "PAIR-15: a second watchReached changes nothing")
 check(loginLink.handle(.start) == [], "duplicate start while busy is ignored")
 check(loginLink.handle(.cardPrepFailed(.fromWatchReason("gate:keyguard-locked"))) == [.dropAgentSetupLink]
       && loginLink.errorMessage == "Unlock your watch first, then try again."
       && loginLink.primaryButtonTitle == "Try Again",
       "locked watch during card prep drops setup link and shows unlock-watch guidance")
-check(loginLink.handle(.start) == [.pauseSetupSampler, .prepareCardViaAgent],
-      "Try Again restarts LoginLink from failed state")
+check(loginLink.handle(.start) == [.pauseSetupSampler, .prepareCardViaAgent] && loginLink.state == .reachingWatch,
+      "Try Again restarts LoginLink from failed state, looking for the watch again")
+var unreachable = LoginLinkMachine()
+_ = unreachable.handle(.start)
+check(unreachable.handle(.cardPrepFailed(.watchUnreachable)) == [.dropAgentSetupLink]
+      && unreachable.state == .failed(.watchUnreachable),
+      "PAIR-15: not finding the watch fails from looking, without ever asking to approve")
+var linkIdle = LoginLinkMachine()
+check(linkIdle.handle(.watchReached) == [] && linkIdle.state == .idle, "PAIR-15: watchReached while idle is ignored")
 check(loginLink.handle(.cardPrepared(hashHex: "AABBCC")) == [.removeCard, .promptAdminScAuthPair(hashHex: "AABBCC")]
       && loginLink.state == .waitingForAdminPassword(hashHex: "AABBCC"),
       "prepared certificates take the card out, then open the admin sc_auth pair prompt (MAC-16, PAIR-9, PAIR-11)")

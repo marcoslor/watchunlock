@@ -309,7 +309,9 @@ enum SystemBridge {
     /// window open for `ctkbind`'s `signData` during `sc_auth pair`), and returns
     /// key-1's SHA-1 public key hash (PAIR-11). It leaves the card out: the admin
     /// shell adds it only for `sc_auth pair` (MAC-16, UNLOCK-26).
-    static func prepareCertificatesWithWatchApproval() throws -> String {
+    /// - Parameter onWatchReached: called once, off the main thread, when the
+    ///   agent has reached the watch and asked it to approve (PAIR-15).
+    static func prepareCertificatesWithWatchApproval(onWatchReached: @escaping @Sendable () -> Void = {}) throws -> String {
         let dir = try KeyStore.storageDirectory()
         registerAgentService()
         guard waitForAgentAlive(timeout: 6.0) else {
@@ -321,12 +323,21 @@ enum SystemBridge {
         }
 
         let statusURL = dir.appendingPathComponent("card-prep-status.txt")
+        let phaseURL = dir.appendingPathComponent(TokenConstants.cardPrepPhaseFileName)
         try? FileManager.default.removeItem(at: statusURL)
+        try? FileManager.default.removeItem(at: phaseURL)
         notifyAgent("prepareCardCerts")
 
-        let deadline = Date().addingTimeInterval(25.0)
+        var deadline = Date().addingTimeInterval(25.0)
+        var reached = false
         var statusLine: String?
         while Date() < deadline {
+            if !reached, (try? String(contentsOf: phaseURL, encoding: .utf8))?.hasPrefix("reached") == true {
+                reached = true
+                // The person now has the request on their wrist: give them time to approve.
+                deadline = Date().addingTimeInterval(30.0)
+                onWatchReached()
+            }
             if let s = try? String(contentsOf: statusURL, encoding: .utf8) {
                 let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !trimmed.isEmpty {

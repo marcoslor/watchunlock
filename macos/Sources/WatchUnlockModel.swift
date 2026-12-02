@@ -307,7 +307,12 @@ final class WatchUnlockModel {
             case .prepareCardViaAgent:
                 do {
                     let hashHex = try await Task.detached(priority: .userInitiated) {
-                        try SystemBridge.prepareCertificatesWithWatchApproval()
+                        try SystemBridge.prepareCertificatesWithWatchApproval(onWatchReached: {
+                            Task { @MainActor [weak self] in
+                                guard let self else { return }
+                                _ = self.loginLinkMachine.handle(.watchReached)
+                            }
+                        })
                     }.value
                     let next = loginLinkMachine.handle(.cardPrepared(hashHex: hashHex))
                     await executeLoginLinkActions(next)

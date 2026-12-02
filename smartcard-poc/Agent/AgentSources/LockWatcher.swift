@@ -639,6 +639,9 @@ final class LockWatcher: @unchecked Sendable {
     private func prepareCardCertsOnWorkQueue() {
         guard let dir = try? KeyStore.storageDirectory() else { return }
         let statusURL = dir.appendingPathComponent("card-prep-status.txt")
+        let phaseURL = dir.appendingPathComponent(TokenConstants.cardPrepPhaseFileName)
+        try? FileManager.default.removeItem(at: phaseURL)
+        defer { try? FileManager.default.removeItem(at: phaseURL) }
         do {
             try "watch".write(
                 to: dir.appendingPathComponent(TokenConstants.agentModeFileName),
@@ -646,6 +649,12 @@ final class LockWatcher: @unchecked Sendable {
                 encoding: .utf8,
             )
             link.reloadKey()
+            // PAIR-15: reach the watch first, and say so, before asking it to approve.
+            guard let connectMs = link.connectNow(scanTimeout: 8.0) else {
+                throw WatchRemoteSigner.LinkError.transport("watch not discovered")
+            }
+            log.info("prepareCardCerts reached watch in \(connectMs, privacy: .public) ms")
+            try? "reached\n".write(to: phaseURL, atomically: true, encoding: .utf8)
             try link.approve(macName: macName)
             lastSetupApproveAt = Date()
             let keys = try link.publicKeys()
