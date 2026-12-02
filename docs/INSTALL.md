@@ -45,4 +45,4 @@ An ad hoc app has a new code hash in every release, and macOS ties its permissio
 
 ## Uninstalling
 
-Open **WatchUnlock** → **Settings**, and under **Troubleshooting** click **Uninstall…**. WatchUnlock first removes the `sc_auth` login link, which needs your password once. Only after that does it remove the background agent, the login item and the pairing keys. If you cancel the password prompt, nothing is removed. Then uninstall WatchUnlock from your watch.
+Open **WatchUnlock** → **Settings**, and under **Troubleshooting** click **Reset WatchUnlock…**. WatchUnlock first removes the `sc_auth` login link, which needs your password once. Only after that does it remove the background agent, the login item, the pairing keys and its settings, and setup starts over. If you cancel the password prompt, nothing is removed. Then quit WatchUnlock, move it to the Trash, and uninstall WatchUnlock from your watch.

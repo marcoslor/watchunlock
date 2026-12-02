@@ -12,6 +12,9 @@ struct Scene {
 
 let scenes: [Scene] = [
     Scene(name: "1-welcome", state: .init(step: .welcome)),
+    Scene(name: "1b-welcome-after-reset", state: .init(
+        step: .welcome,
+        resetNotice: "WatchUnlock was reset. To uninstall it, move it to the Trash, and remove WatchUnlock from your watch.")),
     Scene(name: "2-watch-app", state: .init(step: .watchApp, canGoBack: true)),
     Scene(name: "3a-pair-looking", state: .init(step: .pair, canGoBack: true, pairing: .lookingForWatch)),
     Scene(name: "3b-pair-code", state: .init(step: .pair, canGoBack: true,

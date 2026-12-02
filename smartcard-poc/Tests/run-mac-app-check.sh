@@ -17,6 +17,7 @@ swiftc -O \
   "$ROOT/Sources/Shared/SetupCalibrationMachine.swift" \
   "$ROOT/Sources/Shared/LoginLinkMachine.swift" \
   "$ROOT/Sources/Shared/MaintenanceMachine.swift" \
+  "$ROOT/Sources/Shared/AppMode.swift" \
   "$ROOT/Sources/Shared/LockInputMonitorMachine.swift" \
   "$ROOT/Sources/Shared/WatchRequestRetryMachine.swift" \
   "$ROOT/Sources/Shared/BleLinkMachine.swift" \

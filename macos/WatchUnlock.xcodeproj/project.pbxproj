@@ -26,6 +26,7 @@
 		BB0000000000000000001126 /* SetupCalibrationMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000126 /* SetupCalibrationMachine.swift */; };
 		BB0000000000000000001127 /* LoginLinkMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000127 /* LoginLinkMachine.swift */; };
 		BB0000000000000000001128 /* MaintenanceMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000128 /* MaintenanceMachine.swift */; };
+		BB00000000000000000B00FE /* AppMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A00FE /* AppMode.swift */; };
 		BB000000000000000000110F /* UnlockToastPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000010F /* UnlockToastPanel.swift */; };
 		BB0000000000000000001110 /* WatchRemoteSigner.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000110 /* WatchRemoteSigner.swift */; };
 		BB0000000000000000001111 /* CertBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000111 /* CertBuilder.swift */; };
@@ -106,6 +107,7 @@
 		BB0000000000000000000125 /* WatchRequestRetryMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchRequestRetryMachine.swift; path = "../smartcard-poc/Sources/Shared/WatchRequestRetryMachine.swift"; sourceTree = "<group>"; };
 		BB0000000000000000000126 /* SetupCalibrationMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SetupCalibrationMachine.swift; path = "../smartcard-poc/Sources/Shared/SetupCalibrationMachine.swift"; sourceTree = "<group>"; };
 		BB0000000000000000000127 /* LoginLinkMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LoginLinkMachine.swift; path = "../smartcard-poc/Sources/Shared/LoginLinkMachine.swift"; sourceTree = "<group>"; };
+		BB00000000000000000A00FE /* AppMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppMode.swift; path = "../smartcard-poc/Sources/Shared/AppMode.swift"; sourceTree = "<group>"; };
 		BB0000000000000000000128 /* MaintenanceMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MaintenanceMachine.swift; path = "../smartcard-poc/Sources/Shared/MaintenanceMachine.swift"; sourceTree = "<group>"; };
 		BB000000000000000000010F /* UnlockToastPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = UnlockToastPanel.swift; path = "../smartcard-poc/Sources/Shared/UnlockToastPanel.swift"; sourceTree = "<group>"; };
 		BB0000000000000000000110 /* WatchRemoteSigner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchRemoteSigner.swift; path = "../smartcard-poc/Sources/Shared/WatchRemoteSigner.swift"; sourceTree = "<group>"; };
@@ -196,6 +198,7 @@
 				BB0000000000000000000125 /* WatchRequestRetryMachine.swift */,
 				BB0000000000000000000126 /* SetupCalibrationMachine.swift */,
 				BB0000000000000000000127 /* LoginLinkMachine.swift */,
+				BB00000000000000000A00FE /* AppMode.swift */,
 				BB0000000000000000000128 /* MaintenanceMachine.swift */,
 				BB000000000000000000010F /* UnlockToastPanel.swift */,
 				BB0000000000000000000110 /* WatchRemoteSigner.swift */,
@@ -336,6 +339,7 @@
 				BB0000000000000000001125 /* WatchRequestRetryMachine.swift in Sources */,
 				BB0000000000000000001126 /* SetupCalibrationMachine.swift in Sources */,
 				BB0000000000000000001127 /* LoginLinkMachine.swift in Sources */,
+				BB00000000000000000B00FE /* AppMode.swift in Sources */,
 				BB0000000000000000001128 /* MaintenanceMachine.swift in Sources */,
 				BB000000000000000000110F /* UnlockToastPanel.swift in Sources */,
 				BB0000000000000000001110 /* WatchRemoteSigner.swift in Sources */,

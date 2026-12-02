@@ -23,7 +23,7 @@ struct MacPairingMachine: Equatable {
         case timedOut
         case failed
         case tryAgain(bluetoothAuthorized: Bool)
-        /// PAIR-13: Remove Watch, Uninstall or leaving setup; any state back to idle.
+        /// PAIR-13: Remove Watch, Reset or leaving setup; any state back to idle.
         case reset
     }
 

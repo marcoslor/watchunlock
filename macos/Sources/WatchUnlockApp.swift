@@ -93,7 +93,9 @@ struct WatchUnlockApp: App {
     var body: some Scene {
         MenuBarExtra(isInserted: Binding(
             get: { model.menuBarVisible },
-            set: { model.showInMenuBar = $0 },
+            // MAC-22: only a person removing the item while ready is a choice; the
+            // item going away because setup started must not turn the setting off.
+            set: { model.menuBarItemInsertionChanged($0) },
         )) {
             Text(model.menuBarStatusLine)
             Toggle("Unlock with Watch", isOn: Binding(
@@ -137,10 +139,13 @@ struct WatchUnlockApp: App {
         }
         .commands {
             CommandGroup(replacing: .appSettings) {
-                Button("Settings…") {
-                    delegate.openAppropriateWindow()
+                // MAC-22: no Settings while setting up; setup is the only window.
+                if model.surfaces.settingsAvailable {
+                    Button("Settings…") {
+                        delegate.openAppropriateWindow()
+                    }
+                    .keyboardShortcut(",", modifiers: .command)
                 }
-                .keyboardShortcut(",", modifiers: .command)
             }
             CommandGroup(after: .saveItem) {
                 Button("Close") {
@@ -172,6 +177,10 @@ final class WatchUnlockAppDelegate: NSObject, NSApplicationDelegate, NSWindowDel
     func applicationDidFinishLaunching(_ notification: Notification) {
         // LSUIElement app: never quit when windows close (CONV-MAC-05).
         didInitialOpen = true
+        // MAC-22: Remove Watch and Reset go back to setting up; setup replaces Settings.
+        WatchUnlockModel.shared.onModeChange = { [weak self] mode in
+            self?.modeChanged(to: mode)
+        }
         // MAC-21: LaunchServices may hand "open WatchUnlock" to the agent, which
         // shares this bundle; the agent then asks this process to show its window.
         DistributedNotificationCenter.default().addObserver(
@@ -191,6 +200,16 @@ final class WatchUnlockAppDelegate: NSObject, NSApplicationDelegate, NSWindowDel
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         openAppropriateWindow()
         return true
+    }
+
+    private func modeChanged(to mode: AppMode) {
+        switch mode {
+        case .settingUp:
+            settingsWindow?.close()
+            showSetupWindow(model: WatchUnlockModel.shared)
+        case .ready:
+            break // the menu bar item appears by itself; You're set stays until Done
+        }
     }
 
     func openAppropriateWindow() {
@@ -264,6 +283,12 @@ final class WatchUnlockAppDelegate: NSObject, NSApplicationDelegate, NSWindowDel
             let model = WatchUnlockModel.shared
             model.pairingController.cancelPairing()
             model.pairingController.sendCalibration(.windowClosed)
+            // MAC-22: while setting up, the setup window is all there is of the
+            // app, so closing it quits; opening WatchUnlock again resumes setup.
+            if model.surfaces.closingSetupWindowQuits {
+                DispatchQueue.main.async { NSApp.terminate(nil) } // gcd: after the window finishes closing
+                return
+            }
         }
         let anyVisible = (setupWindow?.isVisible == true && closed !== setupWindow) ||
             (settingsWindow?.isVisible == true && closed !== settingsWindow)

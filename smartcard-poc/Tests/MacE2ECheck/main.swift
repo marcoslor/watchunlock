@@ -368,7 +368,7 @@ mac.unlockWithWatchOn = false
 check(mac.menuBarState(now: baseNow + 40, watchPaused: false, lastAttemptNotNearby: false) == .paused && mac.cardRegistered,
       "E2E-25: Unlock with Watch off derives Paused and keeps the pairing (MAC-2)")
 
-// 11. Uninstall cancelled vs confirmed (MAC-6).
+// 11. Reset cancelled vs confirmed (MAC-6).
 let savedPairedKeys = mac.pairedKeys
 mac.adminPromptAllows = false
 if mac.adminPromptAllows {
@@ -377,7 +377,7 @@ if mac.adminPromptAllows {
     mac.scAuthPairedHash = nil
 }
 check(mac.pairedKeys != nil && mac.cardRegistered && mac.scAuthPairedHash != nil,
-      "E2E-26: cancelled Uninstall keeps everything intact (MAC-6)")
+      "E2E-26: cancelled Reset keeps everything intact (MAC-6)")
 
 mac.adminPromptAllows = true
 if mac.adminPromptAllows {
@@ -386,7 +386,7 @@ if mac.adminPromptAllows {
     mac.scAuthPairedHash = nil
 }
 check(mac.pairedKeys == nil && !mac.cardRegistered && mac.scAuthPairedHash == nil,
-      "E2E-27: confirmed Uninstall puts Mac login back as before (MAC-6)")
+      "E2E-27: confirmed Reset puts Mac login back as before (MAC-6)")
 
 // 12. Host integration invariant: configured sc_auth path exists and runs inside the user's Mach bootstrap
 // so ctkbind connects to the user's ctkd (gui/<uid>) instead of root's _ctkd (which fails with exit 255).

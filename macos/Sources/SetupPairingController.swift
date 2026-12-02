@@ -63,7 +63,7 @@ final class SetupPairingController {
     }
 
     /// Stops any search and forgets the last result (PAIR-13), so the Pair step
-    /// can start over after Remove Watch or Uninstall.
+    /// can start over after Remove Watch or Reset.
     func cancelPairing() {
         pairingTask?.cancel()
         pairingTask = nil

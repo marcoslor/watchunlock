@@ -30,7 +30,7 @@ Pairing makes the shared session key that authenticates every request between on
 | PAIR-10 | IF the person cancels the admin prompt, THEN the step SHALL say "WatchUnlock can't unlock your Mac without this step." and offer **Try Again**. The card SHALL stay out, and the saved login key hash SHALL be cleared. | K2: `MacAppStateCheck` (`LoginLinkMachine`); `WatchUnlockModel.runLoginLinkStep` built (`SystemBridge.removeCard()` on cancel); on-device run pending |
 | PAIR-11 | THE pairing hash given to `sc_auth pair` SHALL be the SHA-1 of the login key's public key, as `sc_auth identities` lists it, not the certificate's SHA-1. | maintainer run 2026-11-16; the agent's `prepareCardCerts` uses `sha1Hex(keys.key1)`; `SystemBridge.loginKeyHash` derives the same from the saved certificate |
 | PAIR-12 | THE watch SHALL answer only the three pairing messages without authentication (PROTOCOL.md). | `--auth-test` 2026-11-16 |
-| PAIR-13 | WHEN Remove Watch or Uninstall removes the pairing, THE Pair step SHALL start over: it SHALL forget its last result and look for the watch again, never show "Paired with …" without a stored pairing. (2026-12-02: after Uninstall, setup showed "Paired with …" and offered no way on.) | K2: `MacAppStateCheck` (`MacPairingMachine` reset); `SetupPairingController.cancelPairing` built |
+| PAIR-13 | WHEN Remove Watch or Reset removes the pairing, THE Pair step SHALL start over: it SHALL forget its last result and look for the watch again, never show "Paired with …" without a stored pairing. (2026-12-02: after Uninstall, setup showed "Paired with …" and offered no way on.) | K2: `MacAppStateCheck` (`MacPairingMachine` reset); `SetupPairingController.cancelPairing` built |
 | PAIR-14 | WHILE the Pair step is open, THE Mac SHALL keep looking for the watch with no deadline: no watch in range, a failed connection, or `pair:closed` (the watch isn't showing Pair a Mac yet) SHALL mean "keep looking", with a 3 s pause between connections. Only a reply that shows the two apps can't pair (another protocol version, a garbled frame), ✕, or leaving the step SHALL end the search. (2026-12-02: the Mac reached the watch before Pair a Mac was open, got `pair:closed` and showed "Could not connect".) | K2: `MacAppStateCheck` (`PairingSearch`); `SetupPairingController.launchBlePairing` built; on-device run pending |
 
 ## States and events
@@ -74,7 +74,7 @@ With 0 paired: Pair a Mac. With 1: PAIR-7.
 | CONV-WU-06 | applies: Pair, Pair a Mac, Pair with {Mac}?, Pair again |
 | CONV-WU-07 | applies: the table above |
 | CONV-WU-08 | applies: PAIR-6, PAIR-10 say what to do |
-| CONV-WU-09 | applies: Remove on both sides (PAIR-8), Uninstall (MAC-6) |
+| CONV-WU-09 | applies: Remove on both sides (PAIR-8), Reset (MAC-6) |
 | CONV-WU-10 | n/a |
 
 ## Non-goals

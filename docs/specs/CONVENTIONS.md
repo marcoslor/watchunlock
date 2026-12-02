@@ -16,7 +16,7 @@ A line the product claims is proved by a check that names the ID. These are the 
 | CONV-MAC-02 | **Esc** closes the frontmost sheet or menu without acting. **Return** triggers the default button. **Tab** / **⇧Tab** move focus through every control, with Full Keyboard Access on. |
 | CONV-MAC-03 | Clicking the menu bar item opens its menu, and clicking again or pressing Esc closes it. The item can be hidden, and opening the app from Finder or Spotlight then shows Settings. |
 | CONV-MAC-04 | A window that represents one thing exists **once**: Settings and Setup. Opening it again brings the existing one to the front. Windows never open off-screen. |
-| CONV-MAC-05 | Closing the last window does not quit the app. The unlock keeps working without any window open. |
+| CONV-MAC-05 | Once set up, closing the last window does not quit the app. The unlock keeps working without any window open. While setting up, the setup window is the app, so closing it quits (MAC-22). |
 | CONV-MAC-06 | Light and Dark appearance, an accent colour, and Increase Contrast all render legibly. |
 | CONV-MAC-07 | Every control has a VoiceOver label and role. Transient messages are announced once. Focus order follows reading order. |
 | CONV-MAC-08 | Reduce Motion replaces non-essential animation with opacity. Reduce Transparency replaces glass with a solid fill. Text follows the system size where SwiftUI allows. Nothing is conveyed by colour alone. |
@@ -48,5 +48,5 @@ A line the product claims is proved by a check that names the ID. These are the 
 | CONV-WU-06 | **Names.** One name per thing across the Mac, the watch and the docs: the copy table in docs/UX.md §7. |
 | CONV-WU-07 | **Stateful behaviour** is one explicit state machine (AGENTS.md), and its state/event table is in the surface spec. |
 | CONV-WU-08 | **Labels say what happens.** An action's name states its result in plain words ("Remove Watch…", not "Reset"). An error says what to do next, never an internal code. |
-| CONV-WU-09 | **Every way in has a way out:** pause and resume, pair and remove, set up and uninstall. Each way out is visible where the way in was. |
+| CONV-WU-09 | **Every way in has a way out:** pause and resume, pair and remove, set up and reset. Each way out is visible where the way in was. |
 | CONV-WU-10 | **Performance and battery** meet docs/NFR.md. A change that moves a number records the before and after. |

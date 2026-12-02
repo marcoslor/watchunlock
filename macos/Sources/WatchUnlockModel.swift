@@ -15,7 +15,9 @@ final class WatchUnlockModel {
     private static let tryItBaselineUnlockCountKey = "tryItBaselineUnlockCount"
     private static let showInMenuBarKey = "showInMenuBar"
 
-    var isPaired: Bool = false
+    var isPaired: Bool = false {
+        didSet { noteModeChange() }
+    }
     var watchDisplayName: String = ""
     var unlockWithWatchOn: Bool = false
     var showToastAfterUnlock: Bool = true
@@ -28,7 +30,14 @@ final class WatchUnlockModel {
     var scAuthMissing: Bool = false
     var agentRequiresApproval: Bool = false
 
-    var setupMachine: SetupStepMachine
+    var setupMachine: SetupStepMachine {
+        didSet { noteModeChange() }
+    }
+    /// MAC-22: the app delegate shows or closes windows when the mode changes.
+    var onModeChange: ((AppMode) -> Void)?
+    @ObservationIgnored private var lastMode: AppMode?
+    /// MAC-6: shown on Welcome after Reset, until setup moves on.
+    var resetNotice: String?
     var loginLinkMachine = LoginLinkMachine()
     var maintenanceMachine = MaintenanceMachine()
     let pairingController = SetupPairingController()
@@ -39,8 +48,7 @@ final class WatchUnlockModel {
     var loginLinkButtonTitle: String { loginLinkMachine.primaryButtonTitle }
     var repairMessage: String? { maintenanceMachine.message(for: .repair) }
     var removeWatchError: String? { maintenanceMachine.message(for: .removeWatch) }
-    var uninstallMessage: String? { maintenanceMachine.message(for: .uninstall) }
-    var didUninstall: Bool { maintenanceMachine.didUninstall }
+    var resetMessage: String? { maintenanceMachine.message(for: .resetApp) }
     var maintenanceBusy: Bool { maintenanceMachine.isBusy }
 
     private var pollTask: Task<Void, Never>?
@@ -52,7 +60,9 @@ final class WatchUnlockModel {
         let savedStep = savedStepRaw.flatMap(SetupStepMachine.Step.init(rawValue:)) ?? .welcome
         let savedPairDone = UserDefaults.standard.bool(forKey: Self.setupPairCompletedKey)
         self.setupMachine = SetupStepMachine(step: savedStep, pairCompleted: savedPairDone)
-        self.showInMenuBar = UserDefaults.standard.bool(forKey: Self.showInMenuBarKey)
+        // MAC-22: the menu bar item is on by default once the app is ready.
+        self.showInMenuBar = UserDefaults.standard.object(forKey: Self.showInMenuBarKey) as? Bool ?? true
+        self.lastMode = AppMode(setupStep: savedStep, isPaired: false)
 
         refreshAll(checkScAuth: true)
         reconcileStartupAndSetupState()
@@ -83,9 +93,42 @@ final class WatchUnlockModel {
         )
     }
 
-    /// MAC-1: hidden by default, shown automatically when anything in MAC-7 needs attention.
-    var menuBarVisible: Bool {
-        showInMenuBar || (isPaired && !menuBarState.needsAttentionReasons.isEmpty)
+    /// MAC-22: setting up or ready, from the setup machine.
+    var appMode: AppMode {
+        AppMode(setupStep: setupMachine.step, isPaired: isPaired)
+    }
+
+    /// MAC-22: every surface follows the mode (menu bar item, Settings, the
+    /// window on open, quitting, open at login).
+    var surfaces: AppMode.Surfaces {
+        appMode.surfaces(menuBarPreferred: showInMenuBar,
+                         needsAttention: isPaired && !menuBarState.needsAttentionReasons.isEmpty)
+    }
+
+    /// MAC-1, MAC-22: only while ready; then on unless hidden in Settings, and
+    /// back whenever something in MAC-7 needs attention.
+    var menuBarVisible: Bool { surfaces.menuBarItem }
+
+    /// MAC-22: SwiftUI reports the item leaving the menu bar both when the person
+    /// removes it (⌘-drag) and when the mode hides it. Only the first, while
+    /// ready and while nothing forces it in, is the person's choice.
+    func menuBarItemInsertionChanged(_ inserted: Bool) {
+        let shown = AppMode.menuBarPreference(after: inserted, mode: appMode, current: showInMenuBar,
+                                              needsAttention: isPaired && !menuBarState.needsAttentionReasons.isEmpty)
+        if shown != showInMenuBar { showInMenuBar = shown }
+    }
+
+    private func noteModeChange() {
+        let mode = appMode
+        guard mode != lastMode else { return }
+        lastMode = mode
+        log.info("app:mode \(mode.description, privacy: .public)") // log-ok: a state, settingUp or ready
+        // MAC-15, MAC-22: a login item only while ready.
+        if SystemBridge.isOpenAtLoginEnabled() != surfaces.opensAtLogin {
+            SystemBridge.setOpenAtLogin(surfaces.opensAtLogin)
+        }
+        if mode == .ready { resetNotice = nil }
+        onModeChange?(mode)
     }
 
     var menuBarStatusLine: String {
@@ -132,7 +175,7 @@ final class WatchUnlockModel {
     }
 
     var shouldShowSetupOnLaunch: Bool {
-        !isPaired || setupMachine.step != .done
+        surfaces.windowOnOpen == .setup
     }
 
     // MARK: - Actions
@@ -174,6 +217,7 @@ final class WatchUnlockModel {
     func advanceSetup(_ event: SetupStepMachine.Event) {
         let prev = setupMachine.step
         let next = setupMachine.handle(event)
+        if prev == .welcome && next != .welcome { resetNotice = nil }
         if prev != .tryIt && next == .tryIt {
             recordTryItBaselineUnlockCount()
         }
@@ -235,10 +279,10 @@ final class WatchUnlockModel {
             SystemBridge.registerAgentService()
             setUnlockWithWatch(true)
         }
-        // MAC-15: while a watch is paired, the app opens at login, so the menu bar
+        // MAC-15, MAC-22: while ready, the app opens at login, so the menu bar
         // item can show itself when something needs attention (MAC-7).
-        if isPaired && !SystemBridge.isOpenAtLoginEnabled() {
-            SystemBridge.setOpenAtLogin(true)
+        if SystemBridge.isOpenAtLoginEnabled() != surfaces.opensAtLogin {
+            SystemBridge.setOpenAtLogin(surfaces.opensAtLogin)
         }
         openAtLogin = SystemBridge.isOpenAtLoginEnabled()
     }
@@ -364,7 +408,7 @@ final class WatchUnlockModel {
     /// before anything local is deleted. Returns `true` once the watch is removed;
     /// on a cancelled or failed prompt nothing local changes (MAC-17).
     @discardableResult
-    func removeWatch(startAtPairStep: Bool = false) -> Bool {
+    func removeWatch(startAtPairStep: Bool = true) -> Bool {
         pendingRemoveWatchStartsAtPair = startAtPairStep
         let actions = maintenanceMachine.handle(.start(.removeWatch, maintenanceReality()))
         executeMaintenanceActions(actions)
@@ -380,11 +424,12 @@ final class WatchUnlockModel {
         refreshAll(checkScAuth: true)
     }
 
-    /// MAC-6: the `sc_auth` unpair (one admin prompt, card out first) runs first;
-    /// only after it succeeds go the card, the agent, the login item, the session
-    /// key and the storage folder. A cancelled prompt removes nothing.
-    func uninstall() {
-        let actions = maintenanceMachine.handle(.start(.uninstall, maintenanceReality()))
+    /// MAC-6: Reset. The `sc_auth` unpair (one admin prompt, card out first) runs
+    /// first; only after it succeeds go the card, the agent, the login item, the
+    /// session key, the storage folder and the settings, and setup starts over
+    /// at Welcome (MAC-22). A cancelled prompt removes nothing.
+    func resetApp() {
+        let actions = maintenanceMachine.handle(.start(.resetApp, maintenanceReality()))
         executeMaintenanceActions(actions)
     }
 
@@ -425,7 +470,13 @@ final class WatchUnlockModel {
                 UserDefaults.standard.removeObject(forKey: Self.setupStepKey)
                 UserDefaults.standard.removeObject(forKey: Self.setupPairCompletedKey)
                 UserDefaults.standard.removeObject(forKey: Self.tryItBaselineUnlockCountKey)
-                setupMachine = SetupStepMachine()
+                UserDefaults.standard.removeObject(forKey: Self.showInMenuBarKey)
+                showInMenuBar = true
+                resetNotice = maintenanceMachine.message(for: .resetApp)
+                var fresh = setupMachine
+                _ = fresh.handle(.appReset)
+                setupMachine = fresh
+                persistSetupProgress()
                 refreshAll(checkScAuth: false)
             }
         }

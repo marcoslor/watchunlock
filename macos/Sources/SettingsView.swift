@@ -11,7 +11,7 @@ struct SettingsView: View {
     var onClose: () -> Void = {}
 
     @State private var confirmRemoveWatch = false
-    @State private var confirmUninstall = false
+    @State private var confirmReset = false
     @State private var editedName = ""
     @FocusState private var isEditingName: Bool
 
@@ -54,14 +54,14 @@ struct SettingsView: View {
             Text("Your watch will stop unlocking this Mac until you pair again.")
         }
         .confirmationDialog(
-            "Uninstall WatchUnlock?",
-            isPresented: $confirmUninstall,
+            "Reset WatchUnlock?",
+            isPresented: $confirmReset,
             titleVisibility: .visible,
         ) {
-            Button("Uninstall", role: .destructive) { model.uninstall() }
+            Button("Reset", role: .destructive) { model.resetApp() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Removes the login link first, which needs your password once. Only then are the pairing key, login item and settings removed.")
+            Text("This removes your watch, its login link and WatchUnlock's settings from this Mac. Your password keeps working. Removing the login link needs your password once.")
         }
     }
 
@@ -237,7 +237,7 @@ struct SettingsView: View {
             ))
         } footer: {
             if !model.showInMenuBar {
-                Text("You can always open these settings by opening WatchUnlock again. Its icon still appears in the menu bar by itself when something needs your attention.")
+                Text("You can always open these settings by opening WatchUnlock again. The icon comes back by itself when something needs your attention.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -266,13 +266,13 @@ struct SettingsView: View {
                 }
             }
             LabeledContent {
-                Button("Uninstall…", role: .destructive) { confirmUninstall = true }
+                Button("Reset WatchUnlock…", role: .destructive) { confirmReset = true }
             } label: {
-                Text("Uninstall")
-                Text("Puts your Mac login back as it was before WatchUnlock.")
+                Text("Reset WatchUnlock")
+                Text("Puts your Mac login back as it was and starts setup over. To uninstall, reset first, then move WatchUnlock to the Trash.")
             }
-            if let msg = model.uninstallMessage {
-                Text(msg).font(.callout).foregroundStyle(model.didUninstall ? .green : .orange)
+            if let msg = model.resetMessage {
+                Text(msg).font(.callout).foregroundStyle(.orange)
             }
         } header: {
             Text("Troubleshooting")

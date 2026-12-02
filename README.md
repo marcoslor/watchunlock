@@ -19,7 +19,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 🔒 Always:
 - Lock screen only: never admin prompts, `sudo` or Keychain prompts.
 - No accounts, no phone app, no cloud.
-- Uninstall puts your login back as it was.
+- Reset puts your login back as it was; then the app can go to the Trash.
 
 Known limits:
 - After a restart, the first login still needs your password.
@@ -93,22 +93,23 @@ To install a published release instead of building, see [docs/INSTALL.md](docs/I
 ## Limitations of a self-signed build
 
 - **One keychain prompt after each rebuild or update.** macOS asks once whether the background agent may use the WatchUnlock keychain item. Choose **Always Allow**. The agent asks at start, while you're at the desktop, never first at the lock screen.
-- **The agent runs as a user LaunchAgent.** macOS won't start a self-signed agent as a managed login item, so WatchUnlock installs it in `~/Library/LaunchAgents` instead (MAC-13). Uninstall removes it.
+- **The agent runs as a user LaunchAgent.** macOS won't start a self-signed agent as a managed login item, so WatchUnlock installs it in `~/Library/LaunchAgents` instead (MAC-13). Reset removes it.
 - **Gatekeeper warns on first open.** Open **System Settings → Privacy & Security** and click **Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/WatchUnlock.app`.
 - **An ad hoc build (the published release) asks again after every update** for Bluetooth, Accessibility and the keychain item, because macOS ties them to the code hash, which changes each release ([docs/INSTALL.md](docs/INSTALL.md)).
-- **Replacing an install from before the rename** needs **Settings → Troubleshooting → Uninstall…** in the old app first.
+- **Replacing an install from before the rename** needs **Settings → Troubleshooting → Uninstall…** in the old app first (newer builds call it **Reset WatchUnlock…**).
 - A build signed with an Apple Developer ID would remove the keychain prompts.
 
 ## Uninstall
 
-In WatchUnlock, open **Settings → Troubleshooting → Uninstall…**. It removes:
+1. In WatchUnlock, open **Settings → Troubleshooting → Reset WatchUnlock…**. It removes:
+   - the `sc_auth` pairing (one admin prompt), first;
+   - then, only once that worked, the background agent, the login item, the pairing key, the watch's certificates and the settings. Setup starts over.
+2. Quit WatchUnlock and move it to the Trash.
+3. Remove WatchUnlock from your watch too, from the watch or with `adb -s <the watch's serial> uninstall io.github.marcoslor.watchunlock`.
 
-- the `sc_auth` pairing (one admin prompt), first;
-- then, only once that worked, the background agent, the login item, the pairing key and the watch's certificates.
+If you cancel the admin prompt, nothing is removed. If you stop in the middle of setup, after Link to your login, click **Remove Watch…** in the setup window first, which removes the `sc_auth` pairing.
 
-If you cancel the admin prompt, nothing is removed. Then remove WatchUnlock from your watch too, from the watch or with `adb -s <the watch's serial> uninstall io.github.marcoslor.watchunlock`.
-
-Settings is the only way to uninstall: removing the `sc_auth` pairing needs the app's admin prompt. Don't just delete `WatchUnlock.app`, or the pairing and the background agent stay behind.
+Reset is the only way to undo the login link: removing the `sc_auth` pairing needs the app's admin prompt. Don't just delete `WatchUnlock.app`, or the pairing and the background agent stay behind.
 
 ## Safety
 

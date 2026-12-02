@@ -16,7 +16,8 @@ struct SetupFlowState: Equatable {
     var loginLinkButtonTitle: String = "Link to Login"
     var agentRequiresApproval: Bool = false
     var tryItHint: String?
-    var showInMenuBar: Bool = false
+    /// MAC-6, MAC-22: after Reset, Welcome says how to finish uninstalling.
+    var resetNotice: String?
     /// MAC-20: macOS runs this copy from AppTranslocation; setup can't work here.
     var translocated: Bool = false
 }
@@ -34,7 +35,6 @@ struct SetupFlowActions {
     var openAccessibility: () -> Void = {}
     var tryItAppeared: () -> Void = {}
     var skipTryIt: () -> Void = {}
-    var setShowInMenuBar: (Bool) -> Void = { _ in }
     var finish: () -> Void = {}
     var quit: () -> Void = {}
 }
@@ -212,11 +212,16 @@ struct SetupFlowView: View {
     }
 
     private var welcomeContent: some View {
-        SetupSection {
-            SetupRow(symbol: "person.2.fill",
-                     title: "Anyone who touches your Mac while you're nearby, wearing your unlocked watch, can unlock it.")
-            SetupRow(symbol: "arrow.clockwise",
-                     title: "After a restart, use your password once.")
+        VStack(spacing: WUDesign.Spacing.md) {
+            if let notice = state.resetNotice {
+                SetupNotice(text: notice, isProblem: false)
+            }
+            SetupSection {
+                SetupRow(symbol: "person.2.fill",
+                         title: "Anyone who touches your Mac while you're nearby, wearing your unlocked watch, can unlock it.")
+                SetupRow(symbol: "arrow.clockwise",
+                         title: "After a restart, use your password once.")
+            }
         }
     }
 
@@ -316,7 +321,7 @@ struct SetupFlowView: View {
                          detail: "It approves this step once.")
                 SetupRow(symbol: "key.fill",
                          title: "The private keys stay on your watch",
-                         detail: "Linking adds one smart-card entry to your login. Uninstall removes it.")
+                         detail: "Linking adds one smart-card entry to your login. Reset WatchUnlock removes it.")
                 if let progress = state.loginLinkProgress {
                     SetupProgressRow(title: progress)
                 }
@@ -361,19 +366,12 @@ struct SetupFlowView: View {
         .onAppear { actions.tryItAppeared() }
     }
 
+    /// MAC-22: the menu bar item appears as this step does.
     private var doneContent: some View {
         SetupSection {
-            Toggle(isOn: Binding(get: { state.showInMenuBar }, set: { actions.setShowInMenuBar($0) })) {
-                VStack(alignment: .leading, spacing: WUDesign.Spacing.xs / 2) {
-                    Text("Show in menu bar")
-                    Text("WatchUnlock stays out of the way until something needs attention. You can always open it from Spotlight or Applications.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .toggleStyle(.switch)
-            .padding(.vertical, WUDesign.Spacing.xs)
+            SetupRow(symbol: "menubar.arrow.up.rectangle",
+                     title: "WatchUnlock is in the menu bar.",
+                     detail: "Use it to turn unlocking off for a while, or to open Settings. You can hide it in Settings.")
         }
     }
 
@@ -587,14 +585,16 @@ struct SetupProgressRow: View {
 /// A problem on this step, in orange, under its section.
 struct SetupNotice: View {
     let text: String
+    /// A problem (orange triangle) or plain information (blue i).
+    var isProblem: Bool = true
 
     var body: some View {
         Label {
             Text(text)
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
+            Image(systemName: isProblem ? "exclamationmark.triangle.fill" : "info.circle.fill")
+                .foregroundStyle(isProblem ? Color.orange : Color.accentColor)
         }
         .font(.callout)
         .frame(maxWidth: .infinity, alignment: .leading)

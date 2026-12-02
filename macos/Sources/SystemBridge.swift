@@ -42,7 +42,7 @@ enum SystemBridge {
 
     /// Key-1's hash for `sc_auth` (PAIR-11): the saved one, or else the SHA-1 of
     /// the public key in the saved login certificate, so Remove Watch and
-    /// Uninstall can still unpair when `login-key-hash.txt` is gone (MAC-17).
+    /// Reset can still unpair when `login-key-hash.txt` is gone (MAC-17).
     static func loginKeyHash() -> String? {
         if let saved = savedLoginKeyHash() { return saved }
         guard let url = try? KeyStore.watchCertURL(),
