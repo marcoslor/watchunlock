@@ -32,6 +32,7 @@ let scenes: [Scene] = [
     Scene(name: "6b-try-it-hint", state: .init(step: .tryIt, canRemoveWatch: true,
                                                tryItHint: "Last try was skipped because your watch was locked. Unlock your watch and try again.")),
     Scene(name: "7-done", state: .init(step: .done)),
+    Scene(name: "0-translocated", state: .init(step: .welcome, translocated: true)),
 ]
 
 @MainActor

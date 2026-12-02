@@ -322,9 +322,14 @@ final class WatchUnlockModel {
     }
 
     func openAccessibilityAndPrompt() {
-        SystemBridge.registerAgentService()
-        SystemBridge.notifyAgent("promptAx")
-        SystemBridge.openAccessibilitySettings()
+        // The agent asks macOS to list it in Accessibility. It must be listening
+        // first: a notification sent while it starts is lost (2026-12-02).
+        Task.detached(priority: .userInitiated) {
+            SystemBridge.registerAgentService()
+            _ = SystemBridge.waitForAgentAlive(timeout: 5)
+            SystemBridge.notifyAgent("promptAx")
+            await MainActor.run { SystemBridge.openAccessibilitySettings() }
+        }
     }
 
     func enableTypingForTryIt() {

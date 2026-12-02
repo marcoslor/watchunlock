@@ -53,6 +53,7 @@ struct SetupWindowView: View {
             agentRequiresApproval: model.agentRequiresApproval,
             tryItHint: model.tryItRefusalHint,
             showInMenuBar: model.showInMenuBar,
+            translocated: AgentLaunchPolicy.isTranslocated(bundlePath: Bundle.main.bundlePath),
         )
     }
 
@@ -84,6 +85,7 @@ struct SetupWindowView: View {
                 model.pairingController.sendCalibration(.windowClosed)
                 onClose()
             },
+            quit: { NSApp.terminate(nil) },
         )
     }
 

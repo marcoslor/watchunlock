@@ -1,6 +1,8 @@
 #!/bin/bash
 #
-# Builds the WatchUnlockAgent .app bundle (XPC server +, later, BLE central).
+# Builds a standalone WatchUnlockAgent .app for development only. The shipped
+# app runs the same code as `WatchUnlock --agent` (MAC-21); this bundle has a
+# different identity, so the shipped token won't accept it as its peer.
 # Compiled with swiftc directly (no xcodeproj). Ad-hoc signing.
 #
 set -euo pipefail
@@ -52,6 +54,7 @@ swiftc -O \
   AgentSources/LatencyMeasure.swift \
   AgentSources/RssiCalibration.swift \
   AgentSources/RegistrationRepair.swift \
+  AgentSources/AgentMain.swift \
   AgentSources/main.swift \
   -o "$APP/Contents/MacOS/WatchUnlockAgent"
 

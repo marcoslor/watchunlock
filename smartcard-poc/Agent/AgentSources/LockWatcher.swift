@@ -28,7 +28,13 @@ import os
 /// The card is transient, also by the machine (UNLOCK-26): this class adds it
 /// right before typing for an approved attempt and removes it whenever the
 /// machine says so, by running `WatchUnlock --card-on/--card-off`.
-final class LockWatcher {
+///
+/// `@unchecked Sendable`: confinement is by queue, not by actor. The machines
+/// and the attempt state are touched only on the main queue; `work` touches
+/// only the BLE client and the card commands, and hands results back with
+/// `DispatchQueue.main.async`. Swift 6 (the app target, MAC-21) can't prove
+/// that for GCD hops on its own.
+final class LockWatcher: @unchecked Sendable {
     private let log = Logger(subsystem: "io.github.marcoslor.watchunlock.agent", category: "lock")
     private let link: WatchRemoteSigner
     private let hardDisabled: Bool
@@ -77,10 +83,13 @@ final class LockWatcher {
     /// after an insertion always runs after it.
     @discardableResult
     private func runCard(_ on: Bool, reason: String) -> Int32 {
-        guard let dir = try? KeyStore.storageDirectory(),
-              let app = try? String(contentsOf: dir.appendingPathComponent("app-path.txt"), encoding: .utf8)
-                .trimmingCharacters(in: .whitespacesAndNewlines),
-              FileManager.default.isExecutableFile(atPath: app) else {
+        let recorded = (try? KeyStore.storageDirectory())
+            .flatMap { try? String(contentsOf: $0.appendingPathComponent("app-path.txt"), encoding: .utf8) }?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let app = AgentLaunchPolicy.hostAppExecutable(
+            ownBundleIdentifier: Bundle.main.bundleIdentifier, ownExecutable: Bundle.main.executablePath,
+            recorded: recorded, isExecutable: { FileManager.default.isExecutableFile(atPath: $0) },
+        ) else {
             log.error("card:\(on ? "on" : "off", privacy: .public) failed reason=no-app-path")
             return -1
         }
@@ -324,10 +333,22 @@ final class LockWatcher {
                 DistributedNotificationCenter.default().postNotificationName(TokenConstants.agentStateChangedNotification, object: nil, userInfo: nil, deliverImmediately: true)
                 if let cb = onUnlockedByWatch {
                     cb()
-                } else if NSRunningApplication.runningApplications(withBundleIdentifier: TokenConstants.macAppBundleID).isEmpty {
+                } else if NSRunningApplication.runningApplications(withBundleIdentifier: TokenConstants.macAppBundleID)
+                            .allSatisfy({ $0.processIdentifier == getpid() }) {
                     let watch = WatchName.load() ?? "Watch"
-                    Task { @MainActor in
-                        UnlockToastController.shared.show(watchName: watch)
+                    if Bundle.main.bundleIdentifier == TokenConstants.macAppBundleID, let exe = Bundle.main.executablePath {
+                        // MAC-21: the agent is the app's executable and never opens a
+                        // window, or it would register as the running WatchUnlock and
+                        // opening the app would show nothing. A short-lived
+                        // `WatchUnlock --toast` shows the toast instead (UNLOCK-9).
+                        let p = Process()
+                        p.executableURL = URL(fileURLWithPath: exe)
+                        p.arguments = ["--toast"]
+                        try? p.run()
+                    } else {
+                        Task { @MainActor in
+                            UnlockToastController.shared.show(watchName: watch)
+                        }
                     }
                 }
             case .drop:

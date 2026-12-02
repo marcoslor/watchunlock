@@ -42,6 +42,10 @@ class MainActivity : ComponentActivity(), WatchActions {
     private var uiState by mutableStateOf<WatchUiModel.State?>(null)
 
     private lateinit var gates: Gates
+
+    // Keystore and PackageManager reads are IPC; the 1 s refresh must not repeat them (WATCH-9).
+    private val pairedMacName = CachedValue { try { SessionKey.pairedMacNameOrNull(this) } catch (_: Exception) { null } }
+    private val appVersion = CachedValue { versionName() }
     private val main = Handler(Looper.getMainLooper())
     private val refreshTick = object : Runnable {
         override fun run() {
@@ -81,7 +85,9 @@ class MainActivity : ComponentActivity(), WatchActions {
         super.onResume()
         gates.onChange = { refresh() }
         gates.start()
+        pairedMacName.invalidate()
         PairingState.listener = {
+            pairedMacName.invalidate()
             if (PairingState.status == PairingState.Status.CONFIRMED) {
                 dispatchNav(WatchNavMachine.Event.PairingConfirmed)
             } else {
@@ -89,7 +95,7 @@ class MainActivity : ComponentActivity(), WatchActions {
             }
         }
         main.postDelayed(refreshTick, 1_000L)
-        val pairedNow = try { SessionKey.pairedMacNameOrNull(this) != null } catch (_: Exception) { false }
+        val pairedNow = pairedMacName.get() != null
         dispatchNav(
             WatchNavMachine.Event.Resume(
                 activePairingFlow = PairingState.hasActiveFlow(),
@@ -120,6 +126,7 @@ class MainActivity : ComponentActivity(), WatchActions {
                 WatchNavMachine.Action.CancelPairingWindow -> PairingState.cancelWindow()
                 WatchNavMachine.Action.ForgetPairedMac -> {
                     SessionKey.forget(this)
+                    pairedMacName.invalidate()
                     PrefsCounterStorage(this).reset()
                     SessionKey.setPaused(this, false)
                 }
@@ -135,7 +142,7 @@ class MainActivity : ComponentActivity(), WatchActions {
 
     /** Rebuilds what the screens show from the machines, the gates and storage. */
     private fun refresh() {
-        val pairedMac = try { SessionKey.pairedMacNameOrNull(this) } catch (_: Exception) { null }
+        val pairedMac = pairedMacName.get()
         val snap = gates.snapshot()
         val status = WatchStatus.resolve(
             WatchStatus.Input(
@@ -165,7 +172,7 @@ class MainActivity : ComponentActivity(), WatchActions {
                 pairedMacName = macName,
             ),
             macName = macName,
-            version = versionName(),
+            version = appVersion.get(),
         )
         if (navState.screen == WatchNavMachine.Screen.PAIRING) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

@@ -15,9 +15,11 @@ final class XPCRemoteSigner: RemoteSigner {
     private let objectID: String
     private let serviceName: String
 
-    /// The requirement the agent must satisfy (UNLOCK-19). Nil when this
-    /// extension is signed ad hoc, in which case no connection is made at all.
+    /// The requirement the agent must satisfy (UNLOCK-19). Nil when it can't
+    /// be built, in which case no connection is made at all.
     private let agentRequirement: String?
+    /// Why `agentRequirement` is nil, as a log/error code.
+    private let refusal: String
 
     init(objectID: String, serviceName: String) {
         self.objectID = objectID
@@ -25,8 +27,24 @@ final class XPCRemoteSigner: RemoteSigner {
         if let ownLeaf = XPCPeerPolicy.ownLeafCertificateSHA1() {
             self.agentRequirement = XPCPeerPolicy.requirement(peerIdentifier: XPCPeerIdentifier.agent,
                                                               leafCertificateSHA1: ownLeaf)
-        } else {
-            self.agentRequirement = nil
+            self.refusal = "xpc:token-unsigned"
+            return
+        }
+        // Ad hoc: the agent built with this token sits in our own app, pins our
+        // cdhash in its sealed Info.plist, and must be running exactly that code.
+        let agent = XPCPeerPolicy.agentBundleURL(tokenBundleURL: Bundle.main.bundleURL)
+            .flatMap { XPCPeerPolicy.validatedAgentIdentity(at: $0) }
+        self.agentRequirement = XPCPeerPolicy.agentRequirement(
+            ownLeafCertificateSHA1: nil,
+            ownCDHash: XPCPeerPolicy.ownCDHash(),
+            agentCDHash: agent?.cdhash,
+            agentPinnedTokenHash: agent?.pinnedTokenHash)
+        self.refusal = "xpc:agent-unverified"
+        if agentRequirement == nil {
+            // "invalid": no agent bundle in our app, or its signature didn't validate;
+            // "mismatch": it validated but doesn't pin this token's cdhash.
+            let agentState = agent == nil ? "invalid" : "mismatch"
+            log.error("xpc:agent-unverified agent=\(agentState, privacy: .public)")
         }
     }
 
@@ -37,9 +55,9 @@ final class XPCRemoteSigner: RemoteSigner {
     private func call(_ invoke: @escaping (SmartCardAgentProtocol,
                                            @escaping (Data?, String?) -> Void) -> Void) throws -> Data {
         guard let agentRequirement else {
-            // No certificate in our own signature: never connect (UNLOCK-19).
+            // No certificate and no verified agent: never connect (UNLOCK-19).
             throw NSError(domain: "XPCRemoteSigner", code: -1,
-                          userInfo: [NSLocalizedDescriptionKey: "xpc:token-unsigned"])
+                          userInfo: [NSLocalizedDescriptionKey: refusal])
         }
         let connection = NSXPCConnection(machServiceName: serviceName)
         connection.remoteObjectInterface = NSXPCInterface(with: SmartCardAgentProtocol.self)

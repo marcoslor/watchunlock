@@ -116,7 +116,13 @@ enum SystemBridge {
     /// changed or the job isn't running.
     static func installUserLaunchAgent() {
         let svc = SMAppService.agent(plistName: TokenConstants.agentPlistName)
-        if svc.status == .enabled || svc.status == .requiresApproval {
+        let target = "gui/\(getuid())/\(AgentLaunchPolicy.label)"
+        let plistURL = AgentLaunchPolicy.userLaunchAgentURL()
+        if AgentLaunchPolicy.shouldDropSMAppService(
+            registered: svc.status == .enabled || svc.status == .requiresApproval,
+            launchctlPrint: launchctl(["print", target]).output,
+            plistPath: plistURL.path,
+        ) {
             do {
                 try svc.unregister()
                 log.info("agent: dropped SMAppService registration (no Team ID)")
@@ -124,14 +130,19 @@ enum SystemBridge {
                 log.warning("agent SMAppService unregister error code=\((error as NSError).code, privacy: .public)")
             }
         }
-        let exec = Bundle.main.bundleURL
-            .appendingPathComponent("Contents/Helpers/WatchUnlockAgent.app/Contents/MacOS/WatchUnlockAgent").path
+        // MAC-20: never point the agent's job at a translocated copy, and use one
+        // spelling of the path so /var and /private/var don't rewrite the job.
+        guard !AgentLaunchPolicy.isTranslocated(bundlePath: Bundle.main.bundlePath) else {
+            log.error("agent: not installed from a translocated copy")
+            return
+        }
+        // MAC-21: the agent is this app's own executable, run with --agent.
+        guard let ownExec = Bundle.main.executablePath else { return }
+        let exec = AgentLaunchPolicy.canonicalPath(ownExec)
         guard FileManager.default.isExecutableFile(atPath: exec) else { return }
-        let plistURL = AgentLaunchPolicy.userLaunchAgentURL()
         let wanted = AgentLaunchPolicy.userLaunchAgentPlist(agentExecutable: exec) as NSDictionary
         let existing = (try? Data(contentsOf: plistURL))
             .flatMap { try? PropertyListSerialization.propertyList(from: $0, options: [], format: nil) } as? NSDictionary
-        let target = "gui/\(getuid())/\(AgentLaunchPolicy.label)"
         if existing == wanted,
            AgentLaunchPolicy.isUserAgentRunning(launchctlPrint: launchctl(["print", target]).output,
                                                 plistPath: plistURL.path) {
@@ -178,10 +189,8 @@ enum SystemBridge {
 
         // Fallback for local self-signed builds without a Team ID where SMAppService does not load the job.
         if !isAgentLoadedInLaunchd() {
-            let agentExec = Bundle.main.bundleURL
-                .appendingPathComponent("Contents/Helpers/WatchUnlockAgent.app/Contents/MacOS/WatchUnlockAgent")
-                .path
-            guard FileManager.default.isExecutableFile(atPath: agentExec) else { return }
+            guard let agentExec = Bundle.main.executablePath, // MAC-21: the app's own executable
+                  FileManager.default.isExecutableFile(atPath: agentExec) else { return }
             let plistURL = fallbackLaunchAgentPlistURL()
             try? FileManager.default.createDirectory(
                 at: plistURL.deletingLastPathComponent(),
@@ -189,7 +198,7 @@ enum SystemBridge {
             )
             let dict: [String: Any] = [
                 "Label": agentLaunchdLabel,
-                "ProgramArguments": [agentExec],
+                "ProgramArguments": [agentExec, "--agent"],
                 "MachServices": [TokenConstants.agentMachServiceName: true],
                 "RunAtLoad": true,
                 "KeepAlive": true,
@@ -346,7 +355,7 @@ enum SystemBridge {
         guard hasSavedCertificates() else {
             throw WatchRemoteSigner.LinkError.badReply("certificates missing")
         }
-        if let exe = Bundle.main.executablePath {
+        if let exe = Bundle.main.executablePath, !AgentLaunchPolicy.isTranslocated(bundlePath: exe) {
             try? exe.write(to: try KeyStore.appPathURL(), atomically: true, encoding: .utf8)
         }
         saveLoginKeyHash(key1HashHex)
@@ -382,7 +391,7 @@ enum SystemBridge {
             let wrap = try Data(contentsOf: try KeyStore.watchWrapCertURL())
             try TokenRegistrar.register(certificateDER: login, wrapCertificateDER: wrap, useWatch: true)
             KeyStore.setDesired(active: true)
-            if let exe = Bundle.main.executablePath {
+            if let exe = Bundle.main.executablePath, !AgentLaunchPolicy.isTranslocated(bundlePath: exe) {
                 try? exe.write(to: try KeyStore.appPathURL(), atomically: true, encoding: .utf8)
             }
             return true

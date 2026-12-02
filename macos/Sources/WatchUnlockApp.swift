@@ -2,8 +2,7 @@ import SwiftUI
 import AppKit
 import ServiceManagement
 
-/// WatchUnlock.app entry point (MAC-1, MAC-4, MAC-8, CONV-MAC-01..05).
-@main
+/// WatchUnlock.app (MAC-1, MAC-4, MAC-8, CONV-MAC-01..05); `AppEntry` starts it.
 struct WatchUnlockApp: App {
     @NSApplicationDelegateAdaptor(WatchUnlockAppDelegate.self) private var delegate
     private var model: WatchUnlockModel
@@ -13,7 +12,12 @@ struct WatchUnlockApp: App {
         // MAC-12/13: make sure launchd can start the installed agent after an
         // update. `--refresh-agent` forces it (after an install over SSH) and exits.
         let forceRefresh = args.contains("--refresh-agent")
-        Self.refreshAgentRegistrationIfUpdated(force: forceRefresh)
+        // MAC-20: card commands run by the agent mid-unlock never restart its job,
+        // and a translocated copy never installs one (its path disappears).
+        if AgentLaunchPolicy.refreshesAgent(arguments: args),
+           !AgentLaunchPolicy.isTranslocated(bundlePath: Bundle.main.bundlePath) {
+            Self.refreshAgentRegistrationIfUpdated(force: forceRefresh)
+        }
         if forceRefresh { exit(0) }
         // The transient card (UNLOCK-26): the agent runs --card-on right before
         // typing for an approved attempt and --card-off when the attempt ends.
@@ -75,7 +79,7 @@ struct WatchUnlockApp: App {
             if force || registered || installed { SystemBridge.installUserLaunchAgent() }
             return
         }
-        let agent = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/WatchUnlockAgent.app")
+        let agent = Bundle.main.bundleURL // MAC-21: the agent is this app's executable
         guard let dir = try? KeyStore.storageDirectory() else { return }
         let current = AgentRegistrationRecord.codeHash(of: agent)
         let recorded = AgentRegistrationRecord.recorded(in: dir)

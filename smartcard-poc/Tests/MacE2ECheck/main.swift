@@ -438,26 +438,26 @@ let agentPlistURL = URL(fileURLWithPath: repoRoot).appendingPathComponent("macos
 let agentPlist = NSDictionary(contentsOf: agentPlistURL) as? [String: Any]
 let machServices = agentPlist?["MachServices"] as? [String: Bool]
 let bundleProgram = agentPlist?["BundleProgram"] as? String
+let programArguments = agentPlist?["ProgramArguments"] as? [String]
 check(machServices?[TokenConstants.agentMachServiceName] == true &&
-      bundleProgram == "Contents/Helpers/WatchUnlockAgent.app/Contents/MacOS/WatchUnlockAgent",
-      "E2E-31: SMAppService LaunchAgent plist binds Mach service and embedded helper path")
+      bundleProgram == "Contents/MacOS/WatchUnlock" && programArguments?.last == "--agent",
+      "E2E-31: SMAppService LaunchAgent plist binds Mach service and runs the app's own executable as the agent (MAC-21)")
 
 // If WatchUnlock.app is built, verify embedded helper/extension layout and matching XPC code-signing leaf certs (UNLOCK-18, -19).
 let builtAppURL = URL(fileURLWithPath: repoRoot).appendingPathComponent("macos/build/Release/WatchUnlock.app")
 if FileManager.default.fileExists(atPath: builtAppURL.path) {
     let builtExtURL = builtAppURL.appendingPathComponent("Contents/PlugIns/WatchUnlockToken.appex")
-    let builtAgentURL = builtAppURL.appendingPathComponent("Contents/Helpers/WatchUnlockAgent.app")
     let builtAgentExec = builtAppURL.appendingPathComponent(bundleProgram ?? "")
     let appLeaf = leafCertSHA1(at: builtAppURL)
     let extLeaf = leafCertSHA1(at: builtExtURL)
-    let agentLeaf = leafCertSHA1(at: builtAgentURL)
     let signingMatches: Bool = {
-        // In CI ad-hoc builds all three are nil; on signed developer builds all three must match non-nil.
-        if appLeaf == nil && extLeaf == nil && agentLeaf == nil { return true }
-        return appLeaf != nil && appLeaf == extLeaf && extLeaf == agentLeaf
+        // In ad hoc builds both are nil; on certificate builds both must match non-nil.
+        if appLeaf == nil && extLeaf == nil { return true }
+        return appLeaf != nil && appLeaf == extLeaf
     }()
-    check(FileManager.default.isExecutableFile(atPath: builtAgentExec.path) && signingMatches,
-          "E2E-32: built WatchUnlock.app embeds executable Agent and matching XPC leaf certificates (UNLOCK-18, -19)")
+    let noSeparateAgent = !FileManager.default.fileExists(atPath: builtAppURL.appendingPathComponent("Contents/Helpers").path)
+    check(FileManager.default.isExecutableFile(atPath: builtAgentExec.path) && signingMatches && noSeparateAgent,
+          "E2E-32: built WatchUnlock.app runs its own executable as the agent, ships no separate agent, and its XPC leaf certificates match (UNLOCK-18, -19, MAC-21)")
 } else {
     check(true, "E2E-32: built WatchUnlock.app check skipped (macos/build/Release/WatchUnlock.app not present)")
 }

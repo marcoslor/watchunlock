@@ -62,9 +62,12 @@ final class SetupPairingController {
         launchBlePairing(macName: macName, onCodeShown: onCodeShown, onPaired: onPaired)
     }
 
+    /// Stops any search and forgets the last result (PAIR-13), so the Pair step
+    /// can start over after Remove Watch or Uninstall.
     func cancelPairing() {
         pairingTask?.cancel()
         pairingTask = nil
+        _ = machine.handle(.reset)
     }
 
     func sendCalibration(_ event: SetupCalibrationMachine.Event) {
@@ -133,30 +136,6 @@ final class SetupPairingController {
             let ble = WatchBleCentral()
             defer { ble.disconnect() }
 
-            let scanDeadline = Date().addingTimeInterval(120)
-            var discovered: CBPeripheral?
-            while Date() < scanDeadline && !Task.isCancelled {
-                let slice = min(15.0, scanDeadline.timeIntervalSinceNow)
-                guard slice > 0 else { break }
-                if case .success(let p) = ble.scan(timeout: slice) {
-                    discovered = p
-                    break
-                }
-            }
-            if Task.isCancelled { return }
-            guard let p = discovered else {
-                await MainActor.run { [weak self] in
-                    _ = self?.machine.handle(.timedOut)
-                }
-                return
-            }
-            guard case .success = ble.connectAndPrepare(p, timeout: 20) else {
-                await MainActor.run { [weak self] in
-                    _ = self?.machine.handle(.failed)
-                }
-                return
-            }
-
             func send(_ type: UInt8, _ payload: Data) -> Result<Data, Error> {
                 let frame = WatchFraming.legacyEncode(type: type, payload: payload)
                 switch ble.request(frame, timeout: 10) {
@@ -176,13 +155,49 @@ final class SetupPairingController {
                 }
             }
 
-            // 1. PAIR_HELLO
-            guard case .success(let r1) = send(WatchFraming.typePairHello, Data(macName.utf8.prefix(64))),
-                  let hello = WatchFraming.decode(r1)?.payload,
-                  hello.count >= 32 else {
-                await MainActor.run { [weak self] in _ = self?.machine.handle(.failed) }
-                return
+            // 1. Find a watch showing Pair a Mac and send PAIR_HELLO (PAIR-14: no
+            // deadline; a watch that isn't showing Pair a Mac yet answers
+            // pair:closed, and the search goes on until the person leaves the step).
+            var helloReply: Data?
+            var tryCount = 0
+            while helloReply == nil && !Task.isCancelled {
+                let outcome: PairingSearch.Outcome
+                switch ble.scan(timeout: PairingSearch.scanSlice) {
+                case .failure(let e):
+                    if case WatchBleCentral.BLEError.timedOut = e { continue }
+                    outcome = .connectFailed // Bluetooth off or busy: wait and look again
+                case .success(let p):
+                    if case .success = ble.connectAndPrepare(p, timeout: 20) {
+                        switch send(WatchFraming.typePairHello, Data(macName.utf8.prefix(64))) {
+                        case .success(let raw):
+                            if let payload = WatchFraming.decode(raw)?.payload, payload.count >= 32 {
+                                helloReply = payload
+                                continue
+                            }
+                            outcome = .badReply
+                        case .failure(WatchBleCentral.BLEError.watchRejected(let reason)):
+                            outcome = .watchRejected(reason)
+                        case .failure(WatchBleCentral.BLEError.badFrame):
+                            outcome = .badReply
+                        case .failure:
+                            outcome = .connectFailed
+                        }
+                    } else {
+                        outcome = .connectFailed
+                    }
+                }
+                ble.disconnect()
+                tryCount += 1
+                guard PairingSearch.keepsLooking(after: outcome) else {
+                    log.error("setup pairing stopped count=\(tryCount, privacy: .public)")
+                    await MainActor.run { [weak self] in _ = self?.machine.handle(.failed) }
+                    return
+                }
+                log.info("setup pairing still looking count=\(tryCount, privacy: .public)")
+                try? await Task.sleep(for: .seconds(PairingSearch.retryDelay(after: outcome)))
             }
+            if Task.isCancelled { return }
+            guard let hello = helloReply else { return }
             let commit = hello.prefix(32)
             let rawWatchName = String(data: hello.suffix(from: 32), encoding: .utf8) ?? "Watch"
             let cleanWatchName = WatchName.strippingBluetoothSuffix(rawWatchName)

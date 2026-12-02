@@ -152,6 +152,29 @@ check(SetupStep.welcome.summary == "Touch your Mac while you wear your watch. Yo
       && SetupStep.tryIt.summary == "Lock your Mac with ⌃⌘Q, then press any key."
       && SetupStep.done.summary == "Touch your locked Mac while wearing your unlocked watch to unlock it.",
       "each setup step's one line is UX.md §5's (MAC-19)")
+// PAIR-13: after Remove Watch or Uninstall the pairing screen starts over; a remembered
+// "Paired" never blocks a new pairing (2026-12-02: setup showed "Paired with …" and no way on).
+var pairAgain = MacPairingMachine()
+_ = pairAgain.handle(.start(bluetoothAuthorized: true))
+_ = pairAgain.handle(.codeReceived(code: "123456", watchName: "Galaxy Watch"))
+check(pairAgain.handle(.confirmed(watchName: "Galaxy Watch")) == .paired(watchName: "Galaxy Watch"), "PAIR-13: setup pairs")
+check(pairAgain.handle(.start(bluetoothAuthorized: true)) == .paired(watchName: "Galaxy Watch"), "PAIR-13: start alone leaves a finished pairing as it is")
+check(pairAgain.handle(.reset) == .idle && pairAgain.primaryMessage == nil, "PAIR-13: reset clears a finished pairing")
+check(pairAgain.handle(.start(bluetoothAuthorized: true)) == .lookingForWatch, "PAIR-13: after reset, pairing starts again")
+check(pairAgain.handle(.reset) == .idle, "PAIR-13: reset also stops a search")
+
+// PAIR-14: the Pair step looks for the watch until it pairs or the person leaves the step.
+// (2026-12-02: the Mac reached the watch before Pair a Mac was open, got pair:closed and gave up.)
+typealias PS = PairingSearch
+check(PS.keepsLooking(after: .notFound), "PAIR-14: no watch in range yet keeps looking")
+check(PS.keepsLooking(after: .connectFailed), "PAIR-14: a dropped or refused connection keeps looking")
+check(PS.keepsLooking(after: .watchRejected("pair:closed")), "PAIR-14: a watch that isn't showing Pair a Mac yet keeps looking")
+check(!PS.keepsLooking(after: .watchRejected("auth:version")), "PAIR-14: a watch app too old or new stops with Could not connect")
+check(!PS.keepsLooking(after: .badReply), "PAIR-14: a garbled reply stops with Could not connect")
+check(PS.retryDelay(after: .watchRejected("pair:closed")) >= 2 && PS.retryDelay(after: .connectFailed) >= 2,
+      "PAIR-14: it waits between tries so it doesn't keep the watch's radio busy")
+check(PS.scanSlice > 0 && PS.scanSlice <= 15, "PAIR-14: each scan is short, so leaving the step stops the search quickly")
+
 var pairLooking = MacPairingMachine()
 _ = pairLooking.handle(.start(bluetoothAuthorized: true))
 check(SetupStep.pair.summary == pairLooking.primaryMessage,

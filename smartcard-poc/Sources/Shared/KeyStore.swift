@@ -269,7 +269,7 @@ enum AgentLaunchPolicy {
     static func userLaunchAgentPlist(agentExecutable: String) -> [String: Any] {
         [
             "Label": label,
-            "ProgramArguments": [agentExecutable],
+            "ProgramArguments": [agentExecutable, "--agent"],
             "MachServices": [TokenConstants.agentMachServiceName: true],
             "RunAtLoad": true,
             "KeepAlive": true,
@@ -295,6 +295,86 @@ enum AgentLaunchPolicy {
     /// opening the app there would repeat every time KeepAlive relaunches it.
     static func shouldOpenApp(environment: [String: String]) -> Bool {
         environment["XPC_SERVICE_NAME"]?.hasPrefix("application.") == true
+    }
+
+    /// MAC-20: macOS runs a quarantined app that wasn't moved by Finder from a
+    /// random read-only copy under AppTranslocation. Its token extension can't
+    /// reach ctkd there, so `sc_auth pair` finds no card, and every path the app
+    /// records (agent plist, app path) points at a copy that disappears
+    /// (2026-12-02: setup failed with error 255).
+    static func isTranslocated(bundlePath: String) -> Bool {
+        bundlePath.contains("/AppTranslocation/")
+    }
+
+    /// MAC-20: one spelling for a path, so `/var/...` and `/private/var/...` don't
+    /// look like two installs and rewrite the agent's job each time.
+    static func canonicalPath(_ path: String) -> String {
+        guard let resolved = realpath(path, nil) else { return path }
+        defer { free(resolved) }
+        return String(cString: resolved)
+    }
+
+    /// MAC-20, MAC-21: the app executable the agent runs for `--card-on`/`--card-off`.
+    /// The agent is the app's own executable (`WatchUnlock --agent`), so it runs
+    /// itself; a recorded path goes stale when the app moves (2026-12-02: it
+    /// still named a translocated copy of an older build). A standalone dev agent
+    /// falls back to the recorded path, never a translocated one.
+    static func hostAppExecutable(ownBundleIdentifier: String?, ownExecutable: String?, recorded: String?,
+                                  isExecutable: (String) -> Bool) -> String? {
+        if ownBundleIdentifier == TokenConstants.macAppBundleID, let ownExecutable, isExecutable(ownExecutable) {
+            return ownExecutable
+        }
+        guard let recorded, !recorded.isEmpty, !isTranslocated(bundlePath: recorded),
+              isExecutable(recorded) else { return nil }
+        return recorded
+    }
+
+    /// MAC-12: which file an executable path names right now (device, inode,
+    /// modification time). An update that replaces the file changes it even when
+    /// the bytes are the same.
+    struct ExecutableIdentity: Equatable {
+        let device: UInt64
+        let inode: UInt64
+        let modifiedSeconds: Int
+        let modifiedNanoseconds: Int
+    }
+
+    static func executableIdentity(atPath path: String) -> ExecutableIdentity? {
+        var st = stat()
+        guard stat(path, &st) == 0 else { return nil }
+        return ExecutableIdentity(device: UInt64(st.st_dev), inode: UInt64(st.st_ino),
+                                  modifiedSeconds: Int(st.st_mtimespec.tv_sec),
+                                  modifiedNanoseconds: Int(st.st_mtimespec.tv_nsec))
+    }
+
+    /// MAC-12: true when the agent's executable is no longer the file it started
+    /// from, so the agent quits and launchd (KeepAlive) starts the new one.
+    static func agentBinaryReplaced(startedWith: ExecutableIdentity?, now: ExecutableIdentity?) -> Bool {
+        guard let startedWith else { return false }
+        return now != startedWith
+    }
+
+    /// The app's command-line modes. The agent runs the card commands during an
+    /// unlock attempt, so they must never restart the agent's job.
+    static let commandLineModes: Set<String> = [
+        "--card-on", "--card-off", "--card-status", "--ensure-registered",
+        "--self-test-ctk", "--ensure-agent-approval", "--reset-local",
+        "--agent", "--toast",
+    ]
+
+    /// MAC-20: only opening the app, or `--refresh-agent`, refreshes the agent's job.
+    static func refreshesAgent(arguments: [String]) -> Bool {
+        commandLineModes.isDisjoint(with: arguments.dropFirst())
+    }
+
+    /// MAC-13: whether to unregister an SMAppService registration before using the
+    /// user LaunchAgent. Our user job shares the bundled SMAppService plist's
+    /// label, so SMAppService reports it as enabled; unregistering then makes smd
+    /// boot out the running agent. Only a job our plist didn't load is dropped.
+    static func shouldDropSMAppService(registered: Bool, launchctlPrint: String, plistPath: String) -> Bool {
+        guard registered else { return false }
+        let lines = launchctlPrint.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        return !lines.contains("path = \(plistPath)")
     }
 
     /// True when `launchctl print gui/<uid>/<label>` shows our plist's job running.
