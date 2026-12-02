@@ -182,20 +182,23 @@ let staleRecorded = translocated + "/Contents/MacOS/WatchUnlock"
 check(L.hostAppExecutable(ownBundleIdentifier: TokenConstants.macAppBundleID, ownExecutable: appExe,
                           recorded: staleRecorded, isExecutable: { _ in true }) == appExe,
       "MAC-21: the agent runs card commands with its own executable, which is the app's, not a recorded path that went stale")
-// MAC-21: the agent is the app's executable, so LaunchServices sends "open
-// WatchUnlock" to the agent once it's registered (2026-12-02: `open` failed
-// with -600 and no window appeared). The agent starts the window process, or
-// shows the running one; a card command (never finishes launching) isn't it.
-check(L.reopenAction(ownPID: 100, instances: [(pid: 100, finishedLaunching: false)]) == .launchWindowProcess,
-      "MAC-21: opening WatchUnlock with only the agent running starts the window process")
-check(L.reopenAction(ownPID: 100, instances: [(pid: 100, finishedLaunching: false), (pid: 200, finishedLaunching: true)])
-      == .showWindow(pid: 200),
-      "MAC-21: opening WatchUnlock while the window process runs shows its window")
-check(L.reopenAction(ownPID: 100, instances: [(pid: 100, finishedLaunching: true), (pid: 300, finishedLaunching: false)])
-      == .launchWindowProcess,
-      "MAC-21: a card command of the same app isn't taken for the window process")
-check(L.reopenAction(ownPID: 100, instances: []) == .launchWindowProcess,
-      "MAC-21: no registered instance at all still starts the window process")
+// MAC-23: the agent stays out of LaunchServices, so it can't list running
+// apps; the window process holds a lock file instead, and the agent shows the
+// unlock toast only when nobody holds it.
+let presenceURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("wu-window-\(getpid()).lock")
+try? FileManager.default.removeItem(at: presenceURL)
+check(!WindowProcessPresence.isRunning(lockURL: presenceURL),
+      "MAC-23: no window process when the lock file doesn't exist")
+let held = WindowProcessPresence.claim(lockURL: presenceURL)
+check(held != nil, "MAC-23: the window process claims the lock")
+check(WindowProcessPresence.isRunning(lockURL: presenceURL),
+      "MAC-23: the agent sees the window process while it holds the lock")
+check(WindowProcessPresence.claim(lockURL: presenceURL) == nil,
+      "MAC-23: a second window process doesn't take the lock from the first")
+if let held { close(held) }
+check(!WindowProcessPresence.isRunning(lockURL: presenceURL),
+      "MAC-23: the lock is free again once the window process is gone (its descriptor closed)")
+try? FileManager.default.removeItem(at: presenceURL)
 
 check(L.hostAppExecutable(ownBundleIdentifier: "io.github.marcoslor.watchunlock.agent", ownExecutable: "/tmp/build/WatchUnlockAgent",
                           recorded: appExe, isExecutable: { $0 == appExe }) == appExe,

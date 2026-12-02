@@ -39,7 +39,6 @@
 		BB000000000000000000F118 /* SetupFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000F117 /* SetupFlowView.swift */; };
 		BB00000000000000000B0000 /* AppEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A0000 /* AppEntry.swift */; };
 		BB00000000000000000B0001 /* AgentMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A0001 /* AgentMain.swift */; };
-		BB00000000000000000B00FF /* AgentAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A00FF /* AgentAppDelegate.swift */; };
 		BB00000000000000000B0002 /* AgentXPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A0002 /* AgentXPC.swift */; };
 		BB00000000000000000B0003 /* LatencyMeasure.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A0003 /* LatencyMeasure.swift */; };
 		BB00000000000000000B0004 /* LockMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000A0004 /* LockMachine.swift */; };
@@ -120,7 +119,6 @@
 		BB0000000000000000000117 /* SetupWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SetupWindowView.swift; path = "Sources/SetupWindowView.swift"; sourceTree = "<group>"; };
 		BB000000000000000000F117 /* SetupFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SetupFlowView.swift; path = "Sources/SetupFlowView.swift"; sourceTree = "<group>"; };
 		BB00000000000000000A0000 /* AppEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppEntry.swift; path = "Sources/AppEntry.swift"; sourceTree = "<group>"; };
-		BB00000000000000000A00FF /* AgentAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AgentAppDelegate.swift; path = "../smartcard-poc/Agent/AgentSources/AgentAppDelegate.swift"; sourceTree = "<group>"; };
 		BB00000000000000000A0001 /* AgentMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AgentMain.swift; path = "../smartcard-poc/Agent/AgentSources/AgentMain.swift"; sourceTree = "<group>"; };
 		BB00000000000000000A0002 /* AgentXPC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AgentXPC.swift; path = "../smartcard-poc/Agent/AgentSources/AgentXPC.swift"; sourceTree = "<group>"; };
 		BB00000000000000000A0003 /* LatencyMeasure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LatencyMeasure.swift; path = "../smartcard-poc/Agent/AgentSources/LatencyMeasure.swift"; sourceTree = "<group>"; };
@@ -211,7 +209,6 @@
 				BB0000000000000000000117 /* SetupWindowView.swift */,
 				BB000000000000000000F117 /* SetupFlowView.swift */,
 				BB00000000000000000A0000 /* AppEntry.swift */,
-				BB00000000000000000A00FF /* AgentAppDelegate.swift */,
 				BB00000000000000000A0001 /* AgentMain.swift */,
 				BB00000000000000000A0002 /* AgentXPC.swift */,
 				BB00000000000000000A0003 /* LatencyMeasure.swift */,
@@ -352,7 +349,6 @@
 				BB0000000000000000001117 /* SetupWindowView.swift in Sources */,
 				BB000000000000000000F118 /* SetupFlowView.swift in Sources */,
 				BB00000000000000000B0000 /* AppEntry.swift in Sources */,
-				BB00000000000000000B00FF /* AgentAppDelegate.swift in Sources */,
 				BB00000000000000000B0001 /* AgentMain.swift in Sources */,
 				BB00000000000000000B0002 /* AgentXPC.swift in Sources */,
 				BB00000000000000000B0003 /* LatencyMeasure.swift in Sources */,

@@ -297,26 +297,6 @@ enum AgentLaunchPolicy {
         environment["XPC_SERVICE_NAME"]?.hasPrefix("application.") == true
     }
 
-    /// MAC-21: what the agent does when LaunchServices hands it "open WatchUnlock".
-    enum ReopenAction: Equatable {
-        /// Ask the running window process to show its window.
-        case showWindow(pid: pid_t)
-        /// No window process runs: start one.
-        case launchWindowProcess
-    }
-
-    /// MAC-21: the agent shares the app's bundle, so once LaunchServices has
-    /// registered it, opening WatchUnlock reaches the agent instead of starting
-    /// the app. The window process is another instance of the bundle that has
-    /// finished launching (an `NSApplication`); card commands and the agent
-    /// itself never finish launching, so they don't count.
-    static func reopenAction(ownPID: pid_t, instances: [(pid: pid_t, finishedLaunching: Bool)]) -> ReopenAction {
-        if let window = instances.first(where: { $0.pid != ownPID && $0.finishedLaunching }) {
-            return .showWindow(pid: window.pid)
-        }
-        return .launchWindowProcess
-    }
-
     /// MAC-20: macOS runs a quarantined app that wasn't moved by Finder from a
     /// random read-only copy under AppTranslocation. Its token extension can't
     /// reach ctkd there, so `sc_auth pair` finds no card, and every path the app
@@ -401,5 +381,37 @@ enum AgentLaunchPolicy {
     static func isUserAgentRunning(launchctlPrint: String, plistPath: String) -> Bool {
         let lines = launchctlPrint.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         return lines.contains("path = \(plistPath)") && lines.contains("state = running")
+    }
+}
+
+/// MAC-23: the agent stays out of LaunchServices, so it can't ask which apps
+/// run. The window process holds an exclusive `flock` on a file in the storage
+/// folder for its whole life; the kernel drops the lock when the process ends,
+/// even when it crashes.
+enum WindowProcessPresence {
+    static func lockURL() throws -> URL {
+        try KeyStore.storageDirectory().appendingPathComponent("window-process.lock")
+    }
+
+    /// Takes the lock; returns the descriptor to keep open, or nil when another
+    /// process holds it or the file can't be opened.
+    static func claim(lockURL: URL) -> Int32? {
+        let fd = open(lockURL.path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
+        guard fd >= 0 else { return nil }
+        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+            close(fd)
+            return nil
+        }
+        return fd
+    }
+
+    /// A process holds the lock.
+    static func isRunning(lockURL: URL) -> Bool {
+        let fd = open(lockURL.path, O_RDONLY | O_CLOEXEC)
+        guard fd >= 0 else { return false }
+        defer { close(fd) }
+        guard flock(fd, LOCK_SH | LOCK_NB) == 0 else { return true }
+        flock(fd, LOCK_UN)
+        return false
     }
 }

@@ -333,16 +333,20 @@ final class LockWatcher: @unchecked Sendable {
                 DistributedNotificationCenter.default().postNotificationName(TokenConstants.agentStateChangedNotification, object: nil, userInfo: nil, deliverImmediately: true)
                 if let cb = onUnlockedByWatch {
                     cb()
-                } else if AgentLaunchPolicy.reopenAction(
-                            ownPID: getpid(),
-                            instances: NSRunningApplication.runningApplications(withBundleIdentifier: TokenConstants.macAppBundleID)
-                                .map { (pid: $0.processIdentifier, finishedLaunching: $0.isFinishedLaunching) })
-                            == .launchWindowProcess {
+                } else if let lockURL = try? WindowProcessPresence.lockURL(),
+                          !WindowProcessPresence.isRunning(lockURL: lockURL),
+                          Bundle.main.bundleIdentifier == TokenConstants.macAppBundleID,
+                          let exe = Bundle.main.executablePath {
                     // The window process shows the toast itself when it runs
-                    // (unlockedByWatch); otherwise the agent does (UNLOCK-9, MAC-21).
-                    let watch = WatchName.load() ?? "Watch"
-                    Task { @MainActor in
-                        UnlockToastController.shared.show(watchName: watch)
+                    // (unlockedByWatch). Otherwise a short-lived `WatchUnlock --toast`
+                    // does: the agent never opens a window, or AppKit would make it
+                    // an app in the background whose scans find no watch (UNLOCK-9,
+                    // MAC-23, R-AGENT-1).
+                    let p = Process()
+                    p.executableURL = URL(fileURLWithPath: exe)
+                    p.arguments = ["--toast"]
+                    do { try p.run() } catch {
+                        log.error("toast helper failed to start")
                     }
                 }
             case .drop:

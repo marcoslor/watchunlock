@@ -169,6 +169,7 @@ final class WatchUnlockAppDelegate: NSObject, NSApplicationDelegate, NSWindowDel
     private var setupWindow: NSWindow?
     private var settingsWindow: NSWindow?
     private var didInitialOpen = false
+    private var windowPresenceLock: Int32?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         ProcessInfo.processInfo.disableAutomaticTermination("WatchUnlock background menu bar and toast host")
@@ -181,12 +182,10 @@ final class WatchUnlockAppDelegate: NSObject, NSApplicationDelegate, NSWindowDel
         WatchUnlockModel.shared.onModeChange = { [weak self] mode in
             self?.modeChanged(to: mode)
         }
-        // MAC-21: LaunchServices may hand "open WatchUnlock" to the agent, which
-        // shares this bundle; the agent then asks this process to show its window.
-        DistributedNotificationCenter.default().addObserver(
-            forName: TokenConstants.showWindowNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.openAppropriateWindow() }
+        // MAC-23: tell the agent a window process runs, so it leaves the unlock
+        // toast to this process. Held until this process ends.
+        if let url = try? WindowProcessPresence.lockURL() {
+            windowPresenceLock = WindowProcessPresence.claim(lockURL: url)
         }
         openAppropriateWindow()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in // gcd: ensure activation after SwiftUI scene bootstrap

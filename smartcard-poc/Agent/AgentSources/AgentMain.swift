@@ -28,6 +28,7 @@ import os
 enum AgentMain {
     static func run(arguments: [String]) -> Never {
         setvbuf(stdout, nil, _IOLBF, 0)
+        leaveLaunchServices()
         let args = arguments
         let macName = Host.current().localizedName ?? "Mac"
 
@@ -156,14 +157,29 @@ enum AgentMain {
         RunLoop.main.add(replacedCheck, forMode: .common)
 
         print("WatchUnlockAgent listening pid=\(getpid())") // log-ok: process id only
-        // MAC-21: an NSApplication event loop (not a bare run loop) so the "open"
-        // LaunchServices sends to the app's registered bundle is answered; it
-        // also drives the main run loop for distributed notifications and timers.
-        let app = NSApplication.shared
-        let appDelegate = AgentAppDelegate()
-        app.delegate = appDelegate
-        app.setActivationPolicy(.accessory)
-        withExtendedLifetime(appDelegate) { app.run() }
-        exit(0)
+        // A run loop (not dispatchMain) so distributed notifications and timers fire.
+        // MAC-23: never an AppKit app loop: bluetoothd scans for a daemon, but gives
+        // an app in the background no advertisements, so it would never find the
+        // watch (R-AGENT-1).
+        RunLoop.main.run()
+        fatalError("RunLoop.main.run() returned") // unrecoverable: RunLoop.main.run() never returns; reaching here means the run loop is gone
+    }
+
+    /// MAC-23: the agent is the app's own executable (MAC-21). Once anything in
+    /// it talked to LaunchServices, LaunchServices took it for the running
+    /// WatchUnlock and sent it the "open" of a double-click, which it can't
+    /// answer (-600, no window). Opting out before any of that, as Chromium's
+    /// helper processes do, keeps "open" starting the real app. The agent then
+    /// can't list running apps; it uses `WindowProcessPresence` instead.
+    private static func leaveLaunchServices() {
+        typealias SetConnectionStatus = @convention(c) (UInt64, UnsafeMutableRawPointer?) -> Void
+        let doNotConnectToServer: UInt64 = 0x1
+        guard let coreServices = dlopen("/System/Library/Frameworks/CoreServices.framework/CoreServices", RTLD_LAZY),
+              let symbol = dlsym(coreServices, "_LSSetApplicationLaunchServicesServerConnectionStatus") else {
+            Logger(subsystem: "io.github.marcoslor.watchunlock.agent", category: "lock")
+                .error("agent:launchservices-optout unavailable")
+            return
+        }
+        unsafeBitCast(symbol, to: SetConnectionStatus.self)(doNotConnectToServer, nil)
     }
 }
